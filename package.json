@@ -1,0 +1,13 @@
+{
+  "name": "dreamrp-launcher",
+  "version": "3.7.2",
+  "description": "Launcher RéRéLab",
+  "main": "src/main.js",
+  "author": "RéRéLab",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "extract-zip": "^2.0.1"
+  },
+  "productName": "RéRéLab Launcher",
+  "private": true
+}

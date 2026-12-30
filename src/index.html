@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; connect-src blob:; media-src 'self'; font-src 'self'">
+<title>RéRéLab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+<i id="sans"></i>
+<div id="intro" role="status" aria-label="Ouverture de RéRéLab">
+  <div class="ciel"></div>
+  <div class="logo"><i></i><video src="../assets/logos/ouverture.webm" autoplay muted playsinline aria-hidden="true"></video></div>
+  <strong aria-hidden="true"><span>R</span><span>é</span><span>R</span><span>é</span><span>L</span><span>a</span><span>b</span></strong>
+  <div class="jauge"><i></i></div>
+  <p id="introtext">Ouverture</p>
+</div>
+<div id="poster" data-game="rp" aria-hidden="true"></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="art" aria-hidden="true"><i></i><b></b></div>
+<div id="shade" aria-hidden="true"></div>
+<div id="aurore" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="decor" aria-hidden="true"></canvas>
+<header>
+  <button class="brand" data-go="home" aria-label="RéRéLab, accueil"><img data-logo="image" alt=""><b>RéRéLab</b></button>
+  <button id="back" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg><span>Retour</span></button>
+  <div class="win">
+    <button id="majbtn" hidden><i aria-hidden="true"></i><span>Mise à jour</span></button>
+    <button id="trbtn" data-go="trophees" aria-label="Trophées"><img src="../assets/trophees/or.webp" alt=""><span id="trnb">Trophées</span></button>
+    <button id="langbtn" aria-label="Changer de langue" aria-haspopup="menu" aria-expanded="false"></button>
+    <button id="stylebtn" data-go="style" aria-label="Style"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6a6.4 6.4 0 100 12.8c1.2 0 1.6-.8 1.3-1.6-.5-1.300.2-2.200 1.500-2.200h1.500A2.100 2.100 0 0014.400 8.400C14.400 4.600 11.500 1.600 8 1.600z"/><circle cx="5" cy="6.200" r=".8"/><circle cx="8.300" cy="4.600" r=".8"/><circle cx="11.300" cy="6.700" r=".8"/><circle cx="4.700" cy="9.500" r=".8"/></svg><span>Style</span></button>
+    <button id="compte" data-go="account"></button>
+    <button id="mute" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M2 6h2.5L8 3v10L4.5 10H2z"/><path class="w" d="M10.5 5.5a3.5 3.5 0 010 5M12.5 3.5a6.3 6.3 0 010 9"/><path class="m" d="M10.5 6l4 4M14.5 6l-4 4"/></svg></button>
+    <button data-win="minimize" aria-label="Réduire"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
+    <button data-win="maximize" aria-label="Agrandir"><svg viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z"/></svg></button>
+    <button data-win="close" aria-label="Fermer"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+  </div>
+</header>
+<main>
+  <section id="home">
+    <div class="games" role="group" aria-label="Choix du jeu"><button data-game="rp" aria-pressed="true">RéRéLab <span>FiveM</span></button><button data-game="vi" aria-pressed="false">GTA 6</button></div>
+    <h1 id="title">La ville<br>t’attend.</h1>
+    <p id="server" class="server" role="status"></p>
+    <div class="bar" id="bar" role="progressbar" aria-label="Installation" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+    <div class="play"><button id="play" class="tag big"><span>Jouer</span></button><button class="rejoindre" data-discord><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span>Rejoindre le serveur Discord</span></button><button id="discord" class="link" hidden></button></div>
+    <div class="choix" id="choix" hidden><div class="ambiance" id="mood" role="group" aria-label="Graphiques de GTA 6"></div><div class="ambiance" id="console" role="group" aria-label="Version console de GTA 6"></div></div>
+    <div class="where" id="where"><div><strong id="gname"></strong><span id="gpath"></span></div><button class="link" data-pick="game" id="gbtn">Choisir le dossier</button></div>
+    <nav class="dock" id="dock" aria-label="Pages">
+      <button data-go="mods" data-for="rp"><img src="../assets/icones/mods.webp" alt=""><small>Mods</small><strong>Ajouter</strong></button>
+      <button data-go="vehicles" data-for="rp"><img src="../assets/icones/voiture.webp" alt=""><small>Véhicules</small><strong>Du serveur</strong></button>
+      <button data-go="graphics" data-for="rp"><img src="../assets/icones/image.webp" alt=""><small>Graphismes</small><strong>De FiveM</strong></button>
+      <button data-go="shaders" data-for="vi"><img src="../assets/icones/eclair.webp" alt=""><small>RéRé Shaders</small><strong id="d1"></strong><i class="mini"><b id="d1b"></b></i></button>
+      <button data-go="vi" data-for="vi"><img src="../assets/icones/menu.webp" alt=""><small>Options du jeu</small><strong id="d2"></strong></button>
+      <button id="monjeu" data-go="profile" data-for="vi"><img src="../assets/icones/partie.webp" alt=""><small>Mon jeu</small><strong id="d3"></strong></button>
+      <button data-go="pad" data-for="vi"><img src="../assets/icones/manette.webp" alt=""><small>Commandes</small><strong>À ta façon</strong></button>
+      <button data-go="menu" data-for="vi"><img src="../assets/icones/etoile.webp" alt=""><small>Mod menu</small><strong id="d5"></strong></button>
+      <button data-go="videos" data-for="vi"><img src="../assets/icones/video.webp" alt=""><small>Vidéos</small><strong>11 vidéos</strong></button>
+      <button data-go="pc"><img src="../assets/icones/pc.webp" alt=""><small>Mon PC</small><strong>Mes pièces</strong></button>
+      <button data-go="settings"><img src="../assets/icones/reglages.webp" alt=""><small>Réglages</small><strong>Ouvrir</strong></button>
+    </nav>
+  </section>
+  <section id="shaders" hidden>
+    <div class="neon" aria-hidden="true"></div>
+    <div class="sh">
+      <h2>RéRé<br>Shaders</h2>
+      <p class="pct" id="spct" aria-hidden="true"></p>
+      <p class="server" id="stxt" role="status"></p>
+      <div class="play"><button class="tag big" id="sgo"><span></span></button><button class="link" id="sbig" hidden>Voir en grand</button><button class="link" id="slog" hidden>Voir le détail</button></div>
+    </div>
+    <div class="foot"><div class="modes" id="smodes" role="group" aria-label="Préparation"></div><div class="quand" id="squand"></div><dl id="sfacts"></dl></div>
+    <div class="cells" id="cells" role="progressbar" aria-label="RéRé Shaders" aria-valuemin="0" aria-valuemax="100"></div>
+  </section>
+  <section id="vi" hidden>
+    <div class="split"><aside><h2>Options<br>du jeu</h2><input id="visearch" type="search" placeholder="Chercher une option" aria-label="Chercher une option" spellcheck="false"><div class="rail" id="virail" role="group" aria-label="Catégories"></div><p class="note">Pris en compte au prochain lancement. En jeu, appuie sur F10.</p></aside>
+    <div class="panel" id="vilist"></div></div>
+  </section>
+  <section id="profile" hidden>
+    <div class="hunt" id="hunt" data-state="none">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="ok" d="M11 25l9 9 18-20"/><path class="no" d="M14 14l20 20M34 14L14 34"/><g class="q"><circle cx="21" cy="21" r="10"/><path d="M29 29l9 9"/></g></svg></div>
+      <div class="say"><h2 id="htitle"></h2><p id="htext" role="status"></p><ul id="hchecks"></ul></div>
+      <div class="acts"><button class="link" id="hpick">Choisir le fichier</button><button class="tag" id="hgo"><span></span></button><button class="tag" id="hnext" hidden><span></span></button></div>
+    </div>
+    <div class="list" id="plist"></div>
+  </section>
+  <section id="mods" hidden>
+    <div class="head"><div><h2>Mods</h2><p>Graphismes, sons et textures pour ton FiveM. RéRéLab peut en bloquer certains.</p></div>
+    <div class="acts"><button class="link" data-open="mods">Ouvrir le dossier</button><button class="link" data-git="mod">Lien GitHub</button><button class="tag" data-add="mod"><span>Ajouter</span></button></div></div>
+    <div class="list" id="modlist"></div>
+  </section>
+  <section id="vehicles" hidden>
+    <div class="head"><div><h2>Véhicules</h2><p>Pour l’équipe du serveur. Un véhicule installé ici est téléchargé par tous les joueurs à leur connexion.</p></div>
+    <div class="acts"><button class="link" data-pick="resources" id="resbtn">Dossier du serveur</button><button class="link" data-git="vehicle">Lien GitHub</button><button class="tag" data-add="vehicle"><span>Ajouter</span></button></div></div>
+    <div class="list" id="vehlist"></div>
+    <p class="hint" id="ensure" hidden>À ajouter une seule fois dans server.cfg : <code>ensure [rerelab-vehicules]</code> <button class="link" id="copy">Copier</button></p>
+  </section>
+  <section id="graphics" hidden>
+    <div class="head"><div><h2>Graphismes</h2><p id="gfxsum">Lecture de ta carte graphique…</p></div><div class="acts"><button class="link" id="gfxback" hidden>Remettre mes anciens réglages</button></div></div>
+    <div class="presets" id="presets" role="group" aria-label="Profils"></div>
+    <div class="list" id="gfxlist"></div>
+  </section>
+  <section id="pad" hidden>
+    <div class="padtop"><h2>Commandes</h2><p id="padstate" role="status"></p><div class="seg" id="padkind" role="group" aria-label="Avec quoi tu joues"><button data-kind="xbox">Manette Xbox</button><button data-kind="ps5">Manette PS5</button><button data-kind="clavier">Clavier et souris</button></div></div>
+    <div class="padmain">
+      <div class="padstage"><div id="padview"></div><div id="deskview" hidden></div><div class="padlay" id="padlayouts" role="group" aria-label="Dispositions"></div></div>
+      <div class="padside"><div class="padpick" id="padpick"></div><div id="padopts"></div><p class="note" id="padnote"></p></div>
+    </div>
+  </section>
+  <section id="menu" hidden>
+    <div class="mm">
+      <div class="mmsay">
+        <h2>Mod<br>menu</h2>
+        <p class="server" id="mmtext" role="status"></p>
+        <div class="mmon"><button class="switch" role="switch" id="mmswitch" aria-label="Mod menu"></button><strong id="mmstate"></strong></div>
+        <div class="group" id="mmopts"></div>
+        <button class="link plus" id="mmadd">Ajouter un mod</button>
+        <p class="note">Pour le mode histoire. Il ne marche pas en ligne. Tu peux aussi glisser un mod .dll, .asi ou .zip ici.</p>
+      </div>
+      <div class="mmshow"><div class="mmbig"><img id="mmimg" alt=""></div><div class="mmtabs" id="mmtabs" role="group" aria-label="Aperçu du menu"></div><p id="mmcap"></p></div>
+    </div>
+  </section>
+  <section id="videos" hidden>
+    <div class="cine">
+      <div class="ecran"><div class="cadre" id="vplayer"></div><div class="vtitre"><div><h2 id="vname"></h2><p id="vinfo"></p></div><button class="link" id="vopen">Voir sur YouTube</button></div></div>
+      <div class="vlist" id="vlist"></div>
+    </div>
+  </section>
+  <section id="account" hidden>
+    <div class="acard" id="acard"></div>
+    <div class="astats" id="astats"></div>
+    <div class="list" id="alist"></div>
+  </section>
+  <section id="nouveautes" hidden>
+    <div class="head"><div><h2>Nouveautés</h2><p id="nvsum" role="status"></p></div><div class="acts" id="nvacts"></div></div>
+    <div class="list" id="nvlist"></div>
+  </section>
+  <section id="trophees" hidden>
+    <div class="head"><div><h2>Trophées</h2><p id="trsum"></p></div><div class="trtabs"><div class="seg" id="trtab" role="group" aria-label="Liste"></div><div class="seg" id="trwhat" role="group" aria-label="Afficher"></div></div></div>
+    <div class="list" id="trbox"><div id="trhaut"></div><div class="trs" id="trlist"></div></div>
+  </section>
+  <section id="pc" hidden>
+    <div class="head"><div><h2>Mon PC</h2><p id="pcsum">Analyse en cours…</p></div></div>
+    <div class="list" id="pcall"><div class="sante" id="sante" data-state="wait"></div><h3 class="sous">Mes pièces</h3><div id="pclist"></div></div>
+  </section>
+  <section id="settings" hidden>
+    <div class="split"><aside><h2>Réglages</h2><input id="setsearch" type="search" placeholder="Chercher un réglage" aria-label="Chercher un réglage" spellcheck="false"><div class="rail" id="setrail" role="group" aria-label="Catégories"></div><p class="note" id="setver"></p></aside>
+    <div class="panel" id="setlist"></div></div>
+  </section>
+  <section id="style" hidden>
+    <div class="stylemain">
+      <div class="vitrine"><video id="stfilm" autoplay muted loop playsinline aria-hidden="true"></video><div><h2 id="stnom"></h2><p id="stquand"></p></div></div>
+      <div class="panel" id="stpanel"></div>
+    </div>
+  </section>
+</main>
+<dialog id="git"><form method="dialog"><h3>Installer depuis GitHub</h3><p>Colle le lien du projet. Le launcher prend sa dernière version. N’installe que des projets en qui tu as confiance.</p>
+<input id="giturl" aria-label="Lien GitHub" placeholder="github.com/auteur/projet" spellcheck="false"><div class="acts"><button class="link" value="">Annuler</button><button class="tag" id="gitok" value="ok"><span>Installer</span></button></div></form></dialog>
+<dialog id="player"><form method="dialog"><h3></h3><p></p>
+<input id="playername" aria-label="Nom du profil" placeholder="Nom du joueur" maxlength="20" spellcheck="false"><div class="acts"><button class="link" value="">Annuler</button><button class="tag" id="playerok" value="ok"><span></span></button></div></form></dialog>
+<dialog id="crash"><form method="dialog"><h3></h3><p></p><small id="crashcode"></small><div class="aide"><button type="button" data-aide="clean">Relancer sans mods</button><button type="button" data-aide="past">Remettre mes réglages d’avant</button><button type="button" data-aide="report">Créer un rapport</button></div><div class="acts"><button class="link" type="button" id="crashlog">Voir le journal</button><button class="link" value="">Fermer</button><button class="tag" value="ok"><span></span></button></div></form></dialog>
+<dialog id="credits"><form method="dialog"><h3>Crédits</h3><p>RéRé Engine est une version modifiée de Vodka, de skuza et de ses contributeurs, sous licence GPL-3.0 ou ultérieure. Le nom, le logo et les couleurs ont été changés pour un usage personnel. La licence et la liste des auteurs sont dans le dossier RereLab Engine (LICENSE, CREDITS.md, licenses).</p><p>Idées de la santé du PC, des trophées du launcher et du rapport de bug : LarpMoreBetter, de ses contributeurs, licence GPL-3.0 ou ultérieure. Lecture des trophées du jeu : méthode de SumoNoir Achievements, de SumoNoir, licence MIT. Le code est propre à RéRéLab.</p><p>Mod menu : base VI-Trainer, d’IkBrian. Recherches et listes de gta6master, d’oakboat, et de menyoo-dx12, de joeplenty. Dear ImGui, d’Omar Cornut. Tous sous licence MIT. Icônes Lucide (ISC). Polices Inter, Archivo, Barlow, B612 et Josefin Sans (SIL OFL 1.1). Logos Xbox et PlayStation : marques de Microsoft et de Sony, tracés Simple Icons (CC0).</p><div class="acts"><button class="link" type="button" id="credfolder">Ouvrir le dossier</button><button class="tag"><span>Fermer</span></button></div></form></dialog>
+<dialog id="ask"><form method="dialog"><h3></h3><p></p><div class="acts"><button class="link" value="">Annuler</button><button class="tag" value="ok"><span></span></button></div></form></dialog>
+<div id="drop" hidden><p>Dépose ici</p></div>
+<div id="gagne" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="langues.js"></script><script src="i18n.js"></script><script src="look.js"></script><script src="scene.js"></script><script src="sons.js"></script><script src="../assets/manettes/zones.js"></script><script src="pages.js"></script><script src="videos.js"></script><script src="chargement.js"></script><script src="suite.js"></script><script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4890 @@
+[
+{
+"l": "Image",
+"g": [
+{
+"l": "Netteté et fluidité",
+"o": [
+{
+"k": "upscaler",
+"l": "Mise à l’échelle",
+"h": "Calcule l’image à une résolution plus basse puis la met à l’échelle.",
+"c": [
+[
+"off",
+"Celui du jeu (TAAU)"
+],
+[
+"dlss",
+"DLSS"
+],
+[
+"fsr",
+"FSR"
+],
+[
+"xess",
+"XeSS"
+]
+]
+},
+{
+"k": "upscaler_mode",
+"l": "Mode de mise à l’échelle",
+"h": "Choisis « Qualité » pour les détails, « Performances » pour la fluidité ou DLAA pour la résolution native.",
+"c": [
+[
+"native",
+"Native"
+],
+[
+"ultra quality",
+"Ultra qualité"
+],
+[
+"quality",
+"Qualité"
+],
+[
+"balanced",
+"Équilibré"
+],
+[
+"performance",
+"Performance"
+],
+[
+"ultra performance",
+"Ultra performance"
+]
+]
+},
+{
+"k": "upscaler_sharpening",
+"l": "Netteté de la mise à l’échelle",
+"h": "Règle la netteté des contours après la mise à l’échelle.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"0.1",
+"0,1"
+],
+[
+"0.2",
+"0,2"
+],
+[
+"0.3",
+"0,3"
+],
+[
+"0.4",
+"0,4"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.6",
+"0,6"
+],
+[
+"0.7",
+"0,7"
+],
+[
+"0.8",
+"0,8"
+],
+[
+"0.9",
+"0,9"
+],
+[
+"1",
+"1"
+]
+]
+},
+{
+"k": "upscaler_sharpener",
+"l": "Filtre de netteté",
+"h": "RCAS donne un rendu naturel, CAS (DLSS) accentue les détails, NIS renforce les contours.",
+"c": [
+[
+"rcas",
+"RCAS"
+],
+[
+"cas",
+"CAS"
+],
+[
+"nis",
+"NIS"
+]
+]
+},
+{
+"k": "ray_reconstruction",
+"l": "Ray Reconstruction",
+"h": "L’IA réduit le bruit des reflets et des ombres en ray tracing.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "raw_reflections",
+"l": "Reflets bruts",
+"h": "Reflets plus nets et plus complets, surtout sur l’eau. Coûte quelques FPS. Nécessite le DLSS avec Ray Reconstruction, et les deux restent activés tant que les reflets bruts fonctionnent. Si une erreur les arrête plus tôt, l’essentiel du coût en FPS reste jusqu’au redémarrage du jeu. Redémarrage requis.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "frame_generation",
+"l": "Génération d’images",
+"h": "Ajoute des images intermédiaires pour fluidifier les mouvements.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"2x",
+"2 ×"
+],
+[
+"3x",
+"3 ×"
+],
+[
+"4x",
+"4 ×"
+]
+]
+},
+{
+"k": "frame_generator",
+"l": "Générateur d’images",
+"h": "Le DLSS nécessite une carte RTX. Le FSR fonctionne sur la plupart des cartes graphiques.",
+"c": [
+[
+"dlss",
+"DLSS"
+],
+[
+"fsr",
+"FSR"
+],
+[
+"xess",
+"XeSS"
+]
+]
+},
+{
+"k": "reflex",
+"l": "NVIDIA Reflex",
+"h": "Réduit la latence. Boost maintient le GPU à haute fréquence.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+],
+[
+"boost",
+"Boost"
+]
+]
+},
+{
+"k": "frame_warp",
+"l": "Reflex Frame Warp",
+"h": "Correction expérimentale de la caméra sur RTX pour une visée plus réactive. Nécessite une mise à l’échelle.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "frame_warp_reach",
+"l": "Amplitude de Frame Warp",
+"h": "Déplacement maximal de la caméra par image. Au-delà de 1,9°, les bords peuvent devenir flous.",
+"c": [
+[
+"1.0",
+"1,0"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"1.9",
+"1,9"
+],
+[
+"2.5",
+"2,5"
+],
+[
+"3.0",
+"3,0"
+],
+[
+"4.0",
+"4,0"
+]
+]
+}
+]
+},
+{
+"l": "Détails",
+"o": [
+{
+"k": "texture_detail",
+"l": "Qualité des textures",
+"h": "Baisse cette valeur si tu manques de VRAM.",
+"c": [
+[
+"full",
+"Complète"
+],
+[
+"1 level down",
+"Moitié"
+],
+[
+"2 levels down",
+"Quart"
+]
+]
+},
+{
+"k": "texture_sharpness",
+"l": "Netteté des textures",
+"h": "« Nette » conserve les détails fins avec l’upscaling. Choisis « Douce » si les grilles métalliques ou les tissus scintillent. « Désactivé » est plus flou.",
+"c": [
+[
+"sharp",
+"Nette"
+],
+[
+"soft",
+"Douce"
+],
+[
+"off",
+"Non"
+]
+]
+},
+{
+"k": "anisotropic_filtering",
+"l": "Filtrage anisotrope 16x",
+"h": "Garde les routes, les sols et les murs nets en vue rasante. « Désactivé » utilise les niveaux du jeu, plus bas. Après un changement, certains shaders sont préparés à nouveau au prochain démarrage.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "full_reflections",
+"l": "Reflets en détail maximal",
+"h": "Les reflets dans l’eau et le verre sont plus nets. Coûte quelques FPS.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "draw_scale",
+"l": "Distance d’affichage",
+"h": "Réduis cette valeur pour afficher moins d’objets au loin et gagner des FPS.",
+"c": [
+[
+"20%",
+"20%"
+],
+[
+"30%",
+"30%"
+],
+[
+"40%",
+"40%"
+],
+[
+"50%",
+"50%"
+],
+[
+"60%",
+"60%"
+],
+[
+"70%",
+"70%"
+],
+[
+"80%",
+"80%"
+],
+[
+"90%",
+"90%"
+],
+[
+"100%",
+"100%"
+],
+[
+"125%",
+"125%"
+],
+[
+"150%",
+"150%"
+]
+]
+},
+{
+"k": "crowd_density",
+"l": "Densité de la foule",
+"h": "Réduire le nombre de piétons peut améliorer les FPS dans les zones animées.",
+"c": [
+[
+"0%",
+"0%"
+],
+[
+"10%",
+"10%"
+],
+[
+"25%",
+"25%"
+],
+[
+"40%",
+"40%"
+],
+[
+"50%",
+"50%"
+],
+[
+"65%",
+"65%"
+],
+[
+"75%",
+"75%"
+],
+[
+"85%",
+"85%"
+],
+[
+"100%",
+"100%"
+],
+[
+"125%",
+"125%"
+],
+[
+"150%",
+"150%"
+]
+]
+},
+{
+"k": "traffic_density",
+"l": "Densité du trafic",
+"h": "Réduire le nombre de véhicules peut améliorer les FPS dans les zones animées.",
+"c": [
+[
+"0%",
+"0%"
+],
+[
+"10%",
+"10%"
+],
+[
+"25%",
+"25%"
+],
+[
+"40%",
+"40%"
+],
+[
+"50%",
+"50%"
+],
+[
+"65%",
+"65%"
+],
+[
+"75%",
+"75%"
+],
+[
+"85%",
+"85%"
+],
+[
+"100%",
+"100%"
+],
+[
+"125%",
+"125%"
+],
+[
+"150%",
+"150%"
+]
+]
+}
+]
+},
+{
+"l": "Effets",
+"o": [
+{
+"k": "motion_blur",
+"l": "Flou de mouvement",
+"h": "",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "motion_blur_scale",
+"l": "Échelle du flou de mouvement",
+"h": "",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+]
+]
+},
+{
+"k": "motion_blur_limit",
+"l": "Limite du flou de mouvement",
+"h": "Flou le plus long, la limite de longueur du flou de mouvement (défaut du jeu : 16).",
+"c": [
+[
+"4",
+"4"
+],
+[
+"8",
+"8"
+],
+[
+"12",
+"12"
+],
+[
+"16",
+"16"
+],
+[
+"24",
+"24"
+],
+[
+"32",
+"32"
+]
+]
+},
+{
+"k": "depth_of_field",
+"l": "Profondeur de champ",
+"h": "Rend flous les objets hors de la zone de mise au point.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "color_filter",
+"l": "Filtre de couleur",
+"h": "Réduit la dominante jaune de l’image. À 0 %, l’image reste inchangée ; à 100 %, la correction est maximale.",
+"c": [
+[
+"0%",
+"0%"
+],
+[
+"25%",
+"25%"
+],
+[
+"50%",
+"50%"
+],
+[
+"75%",
+"75%"
+],
+[
+"100%",
+"100%"
+]
+]
+},
+{
+"k": "vignette",
+"l": "Assombrissement des coins de l’image",
+"h": "Assombrit les coins de l’écran.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "aim_vignette",
+"l": "Assombrissement de l’écran en visée et à grande vitesse",
+"h": "Assombrit les coins de l’écran quand tu vises ou roules vite.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "dark_edges",
+"l": "Assombrissement des bords de l’écran",
+"h": "Supprime les bordures sombres. Réactive-les si les bords paraissent pixelisés.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "heat_haze",
+"l": "Déformation de l’image due à la chaleur",
+"h": "Fait onduler l’air au-dessus des surfaces chaudes.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+}
+]
+}
+]
+},
+{
+"l": "Qualité",
+"g": [
+{
+"l": "Ombres et ray tracing",
+"o": [
+{
+"k": "directional_shadow_quality",
+"l": "Ombres du soleil",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "local_shadow_quality",
+"l": "Ombres des lumières locales",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "bvh_quality",
+"l": "Qualité des structures de ray tracing",
+"h": "Qualité des structures utilisées pour calculer les effets de lumière par lancer de rayons.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "directional_screen_space_shadow_quality",
+"l": "Ombres du soleil en espace écran",
+"h": "Qualité des ombres du soleil en espace écran.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+]
+],
+"x": 1
+},
+{
+"k": "rt_directional_shadows",
+"l": "Ombres du soleil par ray tracing",
+"h": "Ombres du soleil en ray tracing.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "rt_local_shadows",
+"l": "Ombres locales par ray tracing",
+"h": "Ombres des lumières locales en ray tracing.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "rt_lod_light_shadows",
+"l": "Lumières lointaines par ray tracing",
+"h": "Ombres des lumières lointaines en ray tracing.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "rt_dynamic_shadows",
+"l": "Ombres mobiles par ray tracing",
+"h": "Ombres des objets en mouvement en ray tracing.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "shadow_alpha_shadow_quality",
+"l": "Qualité des ombres translucides",
+"h": "Qualité des ombres des surfaces translucides.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "shadow_alpha_tinted_shadows",
+"l": "Ombres translucides teintées",
+"h": "Ombres teintées des surfaces translucides.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "shadow_grass_shadows",
+"l": "Ombres de l’herbe",
+"h": "Qualité des ombres de l’herbe.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "shadow_long_shadows",
+"l": "Ombres longues",
+"h": "",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "shadow_particle_shadows",
+"l": "Ombres des particules",
+"h": "",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "shadow_soft_shadows",
+"l": "Ombres douces",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "world_height_shadow_quality",
+"l": "Qualité des ombres de la carte de hauteur",
+"h": "Qualité des ombres de la carte de hauteur du monde.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+]
+],
+"x": 1
+}
+]
+},
+{
+"l": "Lumière et brouillard",
+"o": [
+{
+"k": "global_illumination_quality",
+"l": "Illumination globale",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "lighting_quality",
+"l": "Qualité de l’éclairage",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "subsurface_scatter_quality",
+"l": "Diffusion sous la surface",
+"h": "Qualité du rendu de la lumière qui traverse légèrement la peau et les autres matières.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "volumetrics_quality",
+"l": "Brouillard et rayons lumineux",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "alpha_transmission",
+"l": "Lumière à travers les surfaces fines",
+"h": "Qualité de la lumière à travers les surfaces fines (feuilles, tissu).",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "lens_flares_screen_res_div_exponent",
+"l": "Décalage de résolution des halos",
+"h": "Résolution des reflets d’objectif, en division par une puissance de deux de l’écran.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "volumetrics_lighting_quality",
+"l": "Qualité de l’éclairage volumétrique",
+"h": "Qualité de l’éclairage des effets volumétriques.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "volumetrics_raymarch_resolution_unclamped",
+"l": "Effets volumétriques en pleine résolution",
+"h": "Calcul par lancer de rayons des effets volumétriques à une résolution non limitée.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "timecycle_quality",
+"l": "Qualité du cycle jour/nuit",
+"h": "Qualité des effets selon l’heure de la journée.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+}
+]
+},
+{
+"l": "Eau et reflets",
+"o": [
+{
+"k": "mirror_quality",
+"l": "Miroirs",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "reflection_quality",
+"l": "Reflets",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "water_quality",
+"l": "Eau",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "ssro_sample_count",
+"l": "Échantillons en espace écran",
+"h": "Précision des calculs de reflets et de profondeur à partir de l’image affichée.",
+"c": [
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+],
+[
+"8",
+"8"
+]
+],
+"x": 1
+},
+{
+"k": "water_lighting_quality",
+"l": "Qualité de l’éclairage de l’eau",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "water_reflection_res_x",
+"l": "Largeur des reflets sur l’eau",
+"h": "Largeur du reflet de l’eau.",
+"c": [
+[
+"256",
+"256"
+],
+[
+"512",
+"512"
+],
+[
+"1024",
+"1024"
+],
+[
+"2048",
+"2048"
+]
+],
+"x": 1
+},
+{
+"k": "water_reflection_res_y",
+"l": "Hauteur des reflets sur l’eau",
+"h": "Hauteur du reflet de l’eau.",
+"c": [
+[
+"128",
+"128"
+],
+[
+"256",
+"256"
+],
+[
+"512",
+"512"
+],
+[
+"1024",
+"1024"
+]
+],
+"x": 1
+},
+{
+"k": "water_reflection_ssr",
+"l": "Reflets sur l’eau en espace écran",
+"h": "Reflets de l’eau calculés à partir de l’image affichée.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "water_simulation_quality",
+"l": "Qualité de simulation de l’eau",
+"h": "Qualité de la simulation de l’eau.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "water_surface_wave_sim_quality",
+"l": "Simulation des vagues",
+"h": "Qualité de la simulation des vagues à la surface de l’eau.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "water_tessellation_quality",
+"l": "Tessellation de l’eau",
+"h": "Niveau de détail géométrique de l’eau.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+}
+]
+},
+{
+"l": "Textures et distance",
+"o": [
+{
+"k": "texture_quality",
+"l": "Qualité des textures du moteur",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "grass_lod",
+"l": "Distance d’affichage de l’herbe",
+"h": "",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "lod_scale",
+"l": "Distance d’affichage des objets",
+"h": "",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_global",
+"l": "Distance d’affichage des textures",
+"h": "",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_mat_high",
+"l": "Distance des textures, mat. de haute qualité",
+"h": "Échelle de distance du détail des textures, matériaux haute définition.",
+"c": [
+[
+"0.0625",
+"0,0625"
+],
+[
+"0.125",
+"0,125"
+],
+[
+"0.1875",
+"0,1875"
+],
+[
+"0.25",
+"0,25"
+],
+[
+"0.375",
+"0,375"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"1",
+"1"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_mat_med",
+"l": "Distance des textures, mat. de qualité moyenne",
+"h": "Échelle de distance du détail des textures, matériaux de définition moyenne.",
+"c": [
+[
+"0.125",
+"0,125"
+],
+[
+"0.25",
+"0,25"
+],
+[
+"0.375",
+"0,375"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_mat_low",
+"l": "Distance des textures, mat. de basse qualité",
+"h": "Échelle de distance du détail des textures, matériaux basse définition.",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_buildings",
+"l": "Distance des textures, bâtiments",
+"h": "Échelle de distance du détail des textures, bâtiments.",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_objects",
+"l": "Distance des textures, objets",
+"h": "Échelle de distance du détail des textures, objets.",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_hd",
+"l": "Distance des textures, modèles HD",
+"h": "Échelle de distance du détail des textures, modèles haute définition.",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_orphan_hd",
+"l": "Distance des textures, HD isolée",
+"h": "Échelle de distance du détail des textures, modèles haute définition sans parent.",
+"c": [
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_lod",
+"l": "Distance des textures, lointain",
+"h": "Échelle de distance du détail des textures, modèles distants.",
+"c": [
+[
+"0.5",
+"0,5"
+],
+[
+"1",
+"1"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+],
+[
+"4",
+"4"
+],
+[
+"8",
+"8"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_slod1",
+"l": "Distance des textures, loin 1",
+"h": "Échelle de distance du détail des textures, modèles éloignés, niveau 1.",
+"c": [
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+],
+[
+"4",
+"4"
+],
+[
+"6",
+"6"
+],
+[
+"8",
+"8"
+],
+[
+"16",
+"16"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_slod2",
+"l": "Distance des textures, loin 2",
+"h": "Échelle de distance du détail des textures, modèles éloignés, niveau 2.",
+"c": [
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+],
+[
+"6",
+"6"
+],
+[
+"8",
+"8"
+],
+[
+"12",
+"12"
+],
+[
+"16",
+"16"
+],
+[
+"32",
+"32"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_slod3",
+"l": "Distance des textures, loin 3",
+"h": "Échelle de distance du détail des textures, modèles éloignés, niveau 3.",
+"c": [
+[
+"4",
+"4"
+],
+[
+"8",
+"8"
+],
+[
+"12",
+"12"
+],
+[
+"16",
+"16"
+],
+[
+"24",
+"24"
+],
+[
+"32",
+"32"
+],
+[
+"64",
+"64"
+]
+],
+"x": 1
+},
+{
+"k": "tex_lod_scale_slod4",
+"l": "Distance des textures, loin 4",
+"h": "Échelle de distance du détail des textures, modèles éloignés, niveau 4.",
+"c": [
+[
+"8",
+"8"
+],
+[
+"16",
+"16"
+],
+[
+"24",
+"24"
+],
+[
+"32",
+"32"
+],
+[
+"48",
+"48"
+],
+[
+"64",
+"64"
+],
+[
+"128",
+"128"
+]
+],
+"x": 1
+},
+{
+"k": "small_cull_threshold",
+"l": "Taille minimale des objets visibles",
+"h": "Taille en dessous de laquelle les petits objets ne sont pas dessinés.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"4",
+"4"
+]
+],
+"x": 1
+},
+{
+"k": "max_tex_upgrades_per_frame",
+"l": "Textures améliorées par image",
+"h": "Nombre maximal d’améliorations de détail de texture par image effectuées par le streamer.",
+"c": [
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"5",
+"5"
+],
+[
+"10",
+"10"
+],
+[
+"20",
+"20"
+],
+[
+"40",
+"40"
+]
+],
+"x": 1
+},
+{
+"k": "texture_streaming_quality",
+"l": "Qualité du chargement des textures",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "imposter_quality",
+"l": "Qualité des imposteurs",
+"h": "Qualité des représentations simplifiées utilisées pour les objets éloignés.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+}
+]
+},
+{
+"l": "Monde, véhicules et personnages",
+"o": [
+{
+"k": "desired_fps",
+"l": "Fréquence d’images cible",
+"h": "Une fréquence d’images que le jeu conserve à côté du plafond. Sans effet connu.",
+"c": [
+[
+"30",
+"30"
+],
+[
+"40",
+"40"
+],
+[
+"60",
+"60"
+]
+],
+"x": 1
+},
+{
+"k": "graphics_quality_preset",
+"l": "Préréglage graphique",
+"h": "Le numéro de préréglage graphique du jeu. Sans effet connu.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+]
+],
+"x": 1
+},
+{
+"k": "particle_quality",
+"l": "Particules",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "tessellation",
+"l": "Tessellation",
+"h": "Niveau de détail géométrique des surfaces.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "async_compute_enabled",
+"l": "Calcul asynchrone",
+"h": "Permet au jeu d’utiliser sa file de calcul asynchrone.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "damage_models_enabled",
+"l": "Modèles de dégâts",
+"h": "Modèles de dégâts des véhicules et des objets.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "decal_quality",
+"l": "Qualité des décalcomanies",
+"h": "Qualité des textures superposées aux surfaces (marquages, traces, etc.).",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "decoration_resolution_shift",
+"l": "Décalage des textures du décor",
+"h": "Résolution des textures de décor, en décalage de puissance de deux vers le bas.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+]
+],
+"x": 1
+},
+{
+"k": "deepsurface_quality",
+"l": "Qualité des surfaces profondes",
+"h": "Qualité des surfaces qui se déforment, comme la neige, la boue et le sable.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "fur_display_quality",
+"l": "Qualité du rendu de la fourrure",
+"h": "Qualité de la fourrure.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "hair_gpu_memory_budget",
+"l": "Mémoire allouée aux cheveux",
+"h": "Budget mémoire des cheveux sur la carte graphique.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "hair_simulation_quality",
+"l": "Qualité de simulation des cheveux",
+"h": "Qualité de la simulation des cheveux.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "ped_max_texture_quality",
+"l": "Limite de textures des personnages",
+"h": "Qualité maximale des textures des personnages.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "ped_prop_max_texture_quality",
+"l": "Limite de textures des accessoires des personnages",
+"h": "Qualité maximale des textures des accessoires des personnages.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "pom_quality",
+"l": "Qualité de l’occlusion par parallaxe",
+"h": "Précision du relief simulé sur les textures.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "sharpen_intensity",
+"l": "Intensité de la netteté (avancé)",
+"h": "Une seconde intensité de netteté, de la partie avancée. Sans effet connu.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"0.25",
+"0,25"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"0.75",
+"0,75"
+],
+[
+"1",
+"1"
+],
+[
+"1.25",
+"1,25"
+],
+[
+"1.5",
+"1,5"
+],
+[
+"2",
+"2"
+]
+],
+"x": 1
+},
+{
+"k": "transfer_queues_enabled",
+"l": "Files d’attente de transfert",
+"h": "Permet au jeu d’utiliser ses files de transfert.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "tree_quality",
+"l": "Arbres",
+"h": "",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "tree_tessellation_enabled",
+"l": "Tessellation des arbres",
+"h": "Niveau de détail géométrique des arbres.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "vehicle_lod_bias",
+"l": "Ajustement du niveau de détail des véhicules",
+"h": "Biais de détail des véhicules.",
+"c": [
+[
+"-1",
+"-1"
+],
+[
+"-0.5",
+"-0,5"
+],
+[
+"0",
+"0"
+],
+[
+"0.5",
+"0,5"
+],
+[
+"1",
+"1"
+]
+],
+"x": 1
+},
+{
+"k": "vehicle_max_texture_quality",
+"l": "Limite de textures des véhicules",
+"h": "Qualité maximale des textures des véhicules.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "vehicle_hd_count",
+"l": "Véhicules très détaillés",
+"h": "Véhicules en haute définition simultanément.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+],
+[
+"4",
+"4"
+],
+[
+"6",
+"6"
+],
+[
+"8",
+"8"
+]
+],
+"x": 1
+},
+{
+"k": "weapon_max_texture_quality",
+"l": "Limite de textures des armes",
+"h": "Qualité maximale des textures des armes.",
+"c": [
+[
+"low",
+"Basse"
+],
+[
+"medium",
+"Moyenne"
+],
+[
+"high",
+"Haute"
+],
+[
+"ultra",
+"Ultra"
+]
+],
+"x": 1
+},
+{
+"k": "map_msaa",
+"l": "Multiéchantillonnage de la carte",
+"h": "Multi-échantillonnage de la carte.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+},
+{
+"k": "vrs_enabled",
+"l": "Ombrage à taux variable",
+"h": "",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+],
+"x": 1
+}
+]
+}
+]
+},
+{
+"l": "Écran",
+"g": [
+{
+"l": "Affichage",
+"o": [
+"@resolution",
+{
+"k": "display_mode",
+"l": "Mode d’affichage",
+"h": "Appuie sur Alt+Entrée pour passer du mode fenêtré au mode sans bordure et inversement.",
+"c": [
+[
+"borderless",
+"Plein écran fenêtré"
+],
+[
+"windowed",
+"Fenêtre"
+]
+]
+},
+{
+"k": "frame_rate",
+"l": "Plafond de fréquence d’images",
+"h": "Automatique limite à 60 FPS. Sur les anciens CPU, essaie 40 + génération d’images 2x. 120 sollicite davantage le CPU.",
+"c": [
+[
+"20",
+"20"
+],
+[
+"30",
+"30"
+],
+[
+"40",
+"40"
+],
+[
+"60",
+"60"
+],
+[
+"120",
+"120"
+]
+]
+},
+{
+"k": "frame_pacing",
+"l": "Cadence d’images régulière",
+"h": "Espace régulièrement les images quand le jeu tourne sous le plafond de fréquence d’images. Peut augmenter légèrement la latence d’entrée.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "sync_interval",
+"l": "Intervalle de synchronisation",
+"h": "Avec la VSync, 2 affiche une image tous les deux rafraîchissements. Cela ne règle la fréquence d’images que si la limite est désactivée.",
+"c": [
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+],
+[
+"4",
+"4"
+]
+]
+},
+"@vsync",
+"@allowTearing",
+"@ultrawide",
+"@noLetterbox",
+{
+"k": "scaling_mode",
+"l": "Échelle de résolution",
+"h": "Définit la résolution de rendu quand la mise à l’échelle est désactivée.",
+"c": [
+[
+"1/1",
+"1/1"
+],
+[
+"1/2",
+"1/2"
+],
+[
+"2/3",
+"2/3"
+],
+[
+"3/4",
+"3/4"
+],
+[
+"4/5",
+"4/5"
+],
+[
+"5/6",
+"5/6"
+],
+[
+"7/8",
+"7/8"
+],
+[
+"9/10",
+"9/10"
+],
+[
+"11/12",
+"11/12"
+],
+[
+"14/15",
+"14/15"
+],
+[
+"29/30",
+"29/30"
+]
+]
+},
+{
+"k": "taa",
+"l": "Anticrénelage temporel",
+"h": "Lisse les contours en escalier à partir de plusieurs images successives.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+]
+]
+}
+]
+},
+{
+"l": "Luminosité et HDR",
+"o": [
+{
+"k": "gamma",
+"l": "Gamma",
+"h": "Règle les tons moyens en SDR. Une valeur élevée assombrit l’image.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"1",
+"1"
+],
+[
+"2",
+"2"
+],
+[
+"3",
+"3"
+],
+[
+"4",
+"4"
+],
+[
+"5",
+"5"
+],
+[
+"6",
+"6"
+],
+[
+"7",
+"7"
+],
+[
+"8",
+"8"
+],
+[
+"9",
+"9"
+],
+[
+"10",
+"10"
+],
+[
+"11",
+"11"
+],
+[
+"12",
+"12"
+],
+[
+"13",
+"13"
+],
+[
+"14",
+"14"
+],
+[
+"15",
+"15"
+],
+[
+"16",
+"16"
+],
+[
+"17",
+"17"
+],
+[
+"18",
+"18"
+],
+[
+"19",
+"19"
+],
+[
+"20",
+"20"
+],
+[
+"21",
+"21"
+],
+[
+"22",
+"22"
+],
+[
+"23",
+"23"
+],
+[
+"24",
+"24"
+],
+[
+"25",
+"25"
+],
+[
+"26",
+"26"
+],
+[
+"27",
+"27"
+],
+[
+"28",
+"28"
+],
+[
+"29",
+"29"
+],
+[
+"30",
+"30"
+]
+]
+},
+{
+"k": "hdr",
+"l": "HDR",
+"h": "Active d’abord le HDR dans les paramètres d’affichage.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "hdr_peak_brightness",
+"l": "Luminosité maximale HDR",
+"h": "Règle-la sur la luminosité maximale de votre écran.",
+"c": [
+[
+"400",
+"400"
+],
+[
+"500",
+"500"
+],
+[
+"600",
+"600"
+],
+[
+"700",
+"700"
+],
+[
+"800",
+"800"
+],
+[
+"900",
+"900"
+],
+[
+"1000",
+"1000"
+],
+[
+"1100",
+"1100"
+],
+[
+"1200",
+"1200"
+],
+[
+"1300",
+"1300"
+],
+[
+"1400",
+"1400"
+],
+[
+"1500",
+"1500"
+],
+[
+"1600",
+"1600"
+],
+[
+"1700",
+"1700"
+],
+[
+"1800",
+"1800"
+],
+[
+"1900",
+"1900"
+],
+[
+"2000",
+"2000"
+],
+[
+"2500",
+"2500"
+],
+[
+"3000",
+"3000"
+],
+[
+"4000",
+"4000"
+]
+]
+},
+{
+"k": "hdr_paper_white",
+"l": "Luminosité du HUD",
+"h": "Luminosité du HUD, des menus et des incrustations en HDR.",
+"c": [
+[
+"80",
+"80"
+],
+[
+"100",
+"100"
+],
+[
+"120",
+"120"
+],
+[
+"150",
+"150"
+],
+[
+"180",
+"180"
+],
+[
+"203",
+"203"
+],
+[
+"250",
+"250"
+],
+[
+"300",
+"300"
+],
+[
+"400",
+"400"
+],
+[
+"500",
+"500"
+]
+]
+},
+{
+"k": "hdr_black_level",
+"l": "Niveau de noir HDR",
+"h": "Baisse pour des noirs plus profonds, augmente si les ombres manquent de détails.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"5",
+"5"
+],
+[
+"10",
+"10"
+],
+[
+"15",
+"15"
+],
+[
+"20",
+"20"
+],
+[
+"25",
+"25"
+],
+[
+"30",
+"30"
+],
+[
+"35",
+"35"
+],
+[
+"40",
+"40"
+],
+[
+"45",
+"45"
+],
+[
+"50",
+"50"
+],
+[
+"55",
+"55"
+],
+[
+"60",
+"60"
+],
+[
+"65",
+"65"
+],
+[
+"70",
+"70"
+],
+[
+"75",
+"75"
+],
+[
+"80",
+"80"
+],
+[
+"85",
+"85"
+],
+[
+"90",
+"90"
+],
+[
+"95",
+"95"
+],
+[
+"100",
+"100"
+]
+]
+},
+{
+"k": "hdr_brightness",
+"l": "Luminosité de l’image",
+"h": "Luminosité générale de l’image en HDR.",
+"c": [
+[
+"0",
+"0"
+],
+[
+"5",
+"5"
+],
+[
+"10",
+"10"
+],
+[
+"15",
+"15"
+],
+[
+"20",
+"20"
+],
+[
+"25",
+"25"
+],
+[
+"30",
+"30"
+],
+[
+"35",
+"35"
+],
+[
+"40",
+"40"
+],
+[
+"45",
+"45"
+],
+[
+"50",
+"50"
+],
+[
+"55",
+"55"
+],
+[
+"60",
+"60"
+],
+[
+"65",
+"65"
+],
+[
+"70",
+"70"
+],
+[
+"75",
+"75"
+],
+[
+"80",
+"80"
+],
+[
+"85",
+"85"
+],
+[
+"90",
+"90"
+],
+[
+"95",
+"95"
+],
+[
+"100",
+"100"
+]
+]
+}
+]
+},
+{
+"l": "Panneaux en jeu",
+"o": [
+{
+"k": "perf_overlay",
+"l": "Affichage des performances",
+"h": "",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"simple",
+"Simple"
+],
+[
+"full",
+"Complet"
+]
+]
+},
+{
+"k": "panel_scale",
+"l": "Taille de l’affichage des performances",
+"h": "",
+"c": [
+[
+"75%",
+"75%"
+],
+[
+"100%",
+"100%"
+],
+[
+"125%",
+"125%"
+],
+[
+"150%",
+"150%"
+],
+[
+"200%",
+"200%"
+]
+]
+},
+{
+"k": "panel_key",
+"l": "Touche du panneau de performances",
+"h": "",
+"c": [
+[
+"f1",
+"F1"
+],
+[
+"f2",
+"F2"
+],
+[
+"f3",
+"F3"
+],
+[
+"f4",
+"F4"
+],
+[
+"f5",
+"F5"
+],
+[
+"f6",
+"F6"
+],
+[
+"f7",
+"F7"
+],
+[
+"f8",
+"F8"
+],
+[
+"f9",
+"F9"
+],
+[
+"f11",
+"F11"
+],
+[
+"f12",
+"F12"
+],
+[
+"insert",
+"insert"
+],
+[
+"home",
+"home"
+],
+[
+"end",
+"end"
+],
+[
+"pageup",
+"Page préc."
+],
+[
+"pagedown",
+"Page suiv."
+],
+[
+"pause",
+"pause"
+],
+[
+"scrolllock",
+"Arrêt défil"
+],
+[
+"printscreen",
+"Impr. écran"
+],
+[
+"off",
+"Non"
+]
+]
+},
+{
+"k": "perf_alerts",
+"l": "Alertes de performances",
+"h": "",
+"c": [
+[
+"auto",
+"Automatique"
+],
+[
+"always",
+"Toujours"
+],
+[
+"off",
+"Non"
+]
+]
+},
+{
+"k": "menu_key",
+"l": "Touche des paramètres",
+"h": "",
+"c": [
+[
+"f1",
+"F1"
+],
+[
+"f2",
+"F2"
+],
+[
+"f3",
+"F3"
+],
+[
+"f4",
+"F4"
+],
+[
+"f10",
+"F10"
+]
+]
+},
+{
+"k": "first_person_key",
+"l": "Touche de vue subjective",
+"h": "",
+"c": [
+[
+"f7",
+"F7"
+],
+[
+"off",
+"Non"
+]
+]
+},
+"@hidePipelineBanner"
+]
+}
+]
+},
+{
+"l": "Clavier et souris",
+"g": [
+{
+"l": "Souris",
+"o": [
+{
+"b": "NativeAim",
+"l": "Visée souris native 1:1",
+"h": "Visée directe à la souris, sans l’accélération de la manette.",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "1"
+},
+{
+"b": "AimSensitivity",
+"l": "Sensibilité de visée 1:1",
+"h": "",
+"r": [
+0.0001,
+0.01,
+0.0001
+],
+"d": "0.0015"
+},
+{
+"b": "Sensitivity",
+"l": "Sensibilité de la roue des armes",
+"h": "Sensibilité dans les menus et la roue des armes, ou quand la visée native est désactivée.",
+"r": [
+0.01,
+0.5,
+0.005
+],
+"d": "0.135"
+},
+{
+"b": "InvertY",
+"l": "Inverser l’axe Y",
+"h": "",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "0"
+},
+{
+"b": "MenuMouse",
+"l": "Curseur de souris des menus et de la carte",
+"h": "Clique dans les menus et déplace la carte à la souris.",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "1"
+},
+{
+"b": "WheelWeaponSwitch",
+"l": "Changer d’arme à la molette",
+"h": "",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "1"
+}
+]
+},
+{
+"l": "Clavier",
+"o": [
+{
+"b": "Prompts",
+"l": "Icônes des boutons",
+"h": "Détermine les icônes des boutons en jeu.",
+"c": [
+[
+"auto",
+"Automatique"
+],
+[
+"keys",
+"Touches PC"
+],
+[
+"xbox",
+"Xbox"
+],
+[
+"playstation",
+"PlayStation"
+]
+],
+"d": "auto"
+},
+{
+"b": "NativeActions",
+"l": "Touches PC supplémentaires",
+"h": "",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "1"
+},
+{
+"b": "AutoPadLayout",
+"l": "Configuration automatique de la manette",
+"h": "Adapte les touches du clavier à la configuration de la manette en jeu.",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "1"
+},
+{
+"b": "KeyboardDriving",
+"l": "Conduite et pilotage au clavier par siège",
+"h": "Active les commandes PC de conduite et de pilotage. F5 pour basculer en jeu.",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "1"
+},
+{
+"b": "VehicleAutoCenter",
+"l": "Recentrage auto de la caméra en véhicule",
+"h": "Recentre la caméra du véhicule après un mouvement de souris. F8 pour basculer.",
+"c": [
+[
+"auto",
+"Après 1,5 s"
+],
+[
+"off",
+"Jamais"
+],
+[
+"on",
+"Comme sur console"
+]
+],
+"d": "auto"
+},
+{
+"b": "SprintMode",
+"l": "Mode sprint",
+"h": "Détermine le signal envoyé par la touche de sprint. Choisis la disposition de manette utilisée en jeu.",
+"c": [
+[
+"tap",
+"Tapoter A"
+],
+[
+"holda",
+"Maintenir A"
+],
+[
+"click",
+"Cliquer LS"
+],
+[
+"hold",
+"Maintenir LS"
+]
+],
+"d": "tap"
+},
+{
+"b": "AircraftBumperYaw",
+"l": "Commandes d’avion séparées",
+"h": "Lacet, roulis et tir ont leurs propres touches.",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "0"
+},
+{
+"b": "AircraftTenkeyless",
+"l": "Avion sans pavé numérique",
+"h": "Utilise les touches de la caméra pour le tangage et le roulis.",
+"c": [
+[
+"1",
+"Oui"
+],
+[
+"0",
+"Non"
+]
+],
+"d": "0"
+}
+]
+},
+{
+"l": "Raccourcis PC",
+"o": [
+{
+"b": "Headlights",
+"l": "Phares",
+"h": "Allume/éteint les phares du véhicule sans se baisser (H par défaut).",
+"d": [
+"H"
+]
+},
+{
+"b": "QuickThrow",
+"l": "Lancer rapide / Faire exploser",
+"h": "Lance l’objet lançable équipé en visant et fait détoner les explosifs (G par défaut).",
+"d": [
+"G"
+]
+},
+{
+"b": "SwitchShoulder",
+"l": "Changer d’épaule",
+"h": "Change l’épaule de visée gauche/droite sans sauter (X par défaut).",
+"d": [
+"X"
+]
+},
+{
+"b": "Dive",
+"l": "Plonger sous l’eau",
+"h": "Plonge sous l’eau en nageant (Ctrl par défaut).",
+"d": [
+"Ctrl"
+]
+},
+{
+"b": "VehicleAim",
+"l": "Visée en conduisant",
+"h": "Permet de viser depuis les voitures et bateaux sans freiner ni ouvrir la roue d’armes (clic droit par défaut).",
+"d": [
+"Mouse2"
+]
+},
+{
+"b": "Focus",
+"l": "Concentration / Capacité spéciale",
+"h": "Touche unique Concentration / Spécial (Verr. Maj ou Souris4 par défaut).",
+"d": [
+"CapsLock",
+"Mouse4"
+]
+}
+]
+},
+{
+"l": "Véhicules et avions",
+"o": [
+{
+"b": "Horn",
+"l": "Klaxon",
+"h": "",
+"d": [
+"N"
+]
+},
+{
+"b": "Handbrake",
+"l": "Frein à main",
+"h": "Frein à main en voiture ; Espace reste le saut à pied et en bateau.",
+"d": [
+"Space"
+]
+},
+{
+"b": "AircraftYawLeft",
+"l": "Lacet aéronef à gauche",
+"h": "Lacet du gouvernail à gauche en avion, hélicoptère ou dirigeable (Q par défaut).",
+"d": [
+"Q"
+]
+},
+{
+"b": "AircraftYawRight",
+"l": "Lacet aéronef à droite",
+"h": "Lacet du gouvernail à droite en avion, hélicoptère ou dirigeable (E par défaut).",
+"d": [
+"E"
+]
+},
+{
+"b": "AircraftRollLeft",
+"l": "Roulis à gauche",
+"h": "Incline à gauche uniquement en pilotant. Assigne les deux directions de roulis pour remplacer l’axe de déplacement commun en vol.",
+"d": []
+},
+{
+"b": "AircraftRollRight",
+"l": "Roulis à droite",
+"h": "Incline à droite uniquement en pilotant. Sans affectation, l’axe de déplacement commun est conservé ; la marche et la conduite restent inchangées.",
+"d": []
+},
+{
+"b": "AircraftFire",
+"l": "Tir aérien indépendant",
+"h": "Tir (RB) uniquement en pilotant, indépendant des touches de lacet. Sans affectation, le tir conserve sa commande d’origine.",
+"d": []
+},
+{
+"b": "AircraftPitchForward",
+"l": "Piquer",
+"h": "Baisse le nez de l’appareil. Assigne les deux sens du tangage pour régler la poussée avec les touches avancer et reculer.",
+"d": [
+"Shift"
+]
+},
+{
+"b": "AircraftPitchBack",
+"l": "Cabrer",
+"h": "Relève le nez de l’appareil. Efface l’une des deux affectations pour rétablir le tangage avec les touches avancer et reculer.",
+"d": [
+"Ctrl"
+]
+},
+{
+"b": "AircraftGear",
+"l": "Train d’atterrissage aéronef",
+"h": "Sort ou rentre le train d’atterrissage en vol. Cette touche a priorité sur le lancer rapide.",
+"d": [
+"G"
+]
+}
+]
+},
+{
+"l": "Déplacements",
+"o": [
+{
+"b": "MoveUp",
+"l": "Avancer / Accélérer",
+"h": "",
+"d": [
+"W"
+]
+},
+{
+"b": "MoveDown",
+"l": "Reculer / Freiner",
+"h": "",
+"d": [
+"S"
+]
+},
+{
+"b": "MoveLeft",
+"l": "Aller à gauche / Tourner à gauche",
+"h": "",
+"d": [
+"A"
+]
+},
+{
+"b": "MoveRight",
+"l": "Aller à droite / Tourner à droite",
+"h": "",
+"d": [
+"D"
+]
+},
+{
+"b": "Sprint",
+"l": "Touche de sprint auto (facultatif)",
+"h": "",
+"d": []
+}
+]
+},
+{
+"l": "Combat et actions",
+"o": [
+{
+"b": "RT",
+"l": "Tirer / Attaquer",
+"h": "Tirer ou accélérer. Maintiens O (+ 9/0) pour enfoncer partiellement la gâchette.",
+"d": [
+"Mouse1"
+]
+},
+{
+"b": "LT",
+"l": "Viser / Freiner",
+"h": "Viser ou freiner. Maintiens U (+ 7/8) pour enfoncer partiellement la gâchette.",
+"d": [
+"Mouse2"
+]
+},
+{
+"b": "A",
+"l": "Courir / Sprinter / Valider",
+"h": "Maj pour sprinter. Entrée pour valider dans les menus.",
+"d": [
+"Shift",
+"Enter"
+]
+},
+{
+"b": "B",
+"l": "Recharger / Annuler / Mêlée",
+"h": "",
+"d": [
+"R",
+"Backspace"
+]
+},
+{
+"b": "X",
+"l": "Sauter / Escalader / Saut de bateau",
+"h": "",
+"d": [
+"Space",
+"X"
+]
+},
+{
+"b": "Y",
+"l": "Monter / descendre du véhicule",
+"h": "",
+"d": [
+"F"
+]
+},
+{
+"b": "LB",
+"l": "Roue d’armes",
+"h": "Maintiens Tab pour la roue d’armes (la souris sélectionne ; la molette change d’objet).",
+"d": [
+"Tab"
+]
+},
+{
+"b": "RB",
+"l": "Couvert / Tir en voiture",
+"h": "",
+"d": [
+"Q",
+"Mouse5"
+]
+},
+{
+"b": "LS",
+"l": "S’accroupir / Train d’atterrissage",
+"h": "En conduite, Ctrl et Maj servent uniquement à se pencher.",
+"d": [
+"Ctrl"
+]
+},
+{
+"b": "RS",
+"l": "Regarder derrière",
+"h": "Regarder derrière à pied et en véhicule (C ou clic molette).",
+"d": [
+"C",
+"Mouse3"
+]
+}
+]
+},
+{
+"l": "Téléphone et menus",
+"o": [
+{
+"b": "Menu",
+"l": "Menu pause",
+"h": "",
+"d": [
+"Esc"
+]
+},
+{
+"b": "View",
+"l": "Carte / Vue",
+"h": "Ouvre la carte. Maintiens Bas de la croix directionnelle + Space pour changer de caméra.",
+"d": [
+"V"
+]
+},
+{
+"b": "DpadUp",
+"l": "Croix directionnelle haut / Téléphone",
+"h": "Ouvre le téléphone / navigue vers le haut.",
+"d": [
+"Up"
+]
+},
+{
+"b": "DpadDown",
+"l": "Croix directionnelle bas",
+"h": "Maintiens pour ouvrir la navigation rapide. Appuie sur Space sans relâcher pour changer de caméra.",
+"d": [
+"Down"
+]
+},
+{
+"b": "DpadLeft",
+"l": "Croix directionnelle gauche",
+"h": "Action contextuelle gauche / radio.",
+"d": [
+"Left"
+]
+},
+{
+"b": "DpadRight",
+"l": "Interagir / Croix directionnelle droite",
+"h": "Interaction contextuelle, menu partenaire et secours des phares (E ou Droite).",
+"d": [
+"E",
+"Right"
+]
+}
+]
+},
+{
+"l": "Mini-jeux",
+"o": [
+{
+"b": "RightStickMouse",
+"l": "Maintenir pour contrôler le joystick droit à la souris",
+"h": "Maintiens la touche pour contrôler le stick droit à la souris dans les mini-jeux.",
+"d": [
+"Alt"
+]
+},
+{
+"b": "LookUp",
+"l": "Joystick droit vers le haut",
+"h": "Commande de secours au clavier pour orienter le joystick droit vers le haut (I par défaut).",
+"d": [
+"I"
+]
+},
+{
+"b": "LookDown",
+"l": "Joystick droit vers le bas",
+"h": "Commande de secours au clavier pour orienter le joystick droit vers le bas (K par défaut).",
+"d": [
+"K"
+]
+},
+{
+"b": "LookLeft",
+"l": "Joystick droit vers la gauche",
+"h": "Commande de secours au clavier pour orienter le joystick droit vers la gauche (J par défaut).",
+"d": [
+"J"
+]
+},
+{
+"b": "LookRight",
+"l": "Joystick droit vers la droite",
+"h": "Commande de secours au clavier pour orienter le joystick droit vers la droite (L par défaut).",
+"d": [
+"L"
+]
+}
+]
+}
+]
+},
+{
+"l": "Jeu",
+"g": [
+{
+"l": "Partie",
+"o": [
+"@gameLanguage",
+"@skipIntro",
+{
+"k": "first_person",
+"l": "Vue à la première personne",
+"h": "Vue à la première personne à pied et en véhicule. F7 pour changer de vue.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "first_person_fov",
+"l": "Champ de vision à la première personne",
+"h": "",
+"c": [
+[
+"70",
+"70"
+],
+[
+"71",
+"71"
+],
+[
+"72",
+"72"
+],
+[
+"73",
+"73"
+],
+[
+"74",
+"74"
+],
+[
+"75",
+"75"
+],
+[
+"76",
+"76"
+],
+[
+"77",
+"77"
+],
+[
+"78",
+"78"
+],
+[
+"79",
+"79"
+],
+[
+"80",
+"80"
+],
+[
+"81",
+"81"
+],
+[
+"82",
+"82"
+],
+[
+"83",
+"83"
+],
+[
+"84",
+"84"
+],
+[
+"85",
+"85"
+],
+[
+"86",
+"86"
+],
+[
+"87",
+"87"
+],
+[
+"88",
+"88"
+],
+[
+"89",
+"89"
+],
+[
+"90",
+"90"
+],
+[
+"91",
+"91"
+],
+[
+"92",
+"92"
+],
+[
+"93",
+"93"
+],
+[
+"94",
+"94"
+],
+[
+"95",
+"95"
+],
+[
+"96",
+"96"
+],
+[
+"97",
+"97"
+],
+[
+"98",
+"98"
+],
+[
+"99",
+"99"
+],
+[
+"100",
+"100"
+],
+[
+"101",
+"101"
+],
+[
+"102",
+"102"
+],
+[
+"103",
+"103"
+],
+[
+"104",
+"104"
+],
+[
+"105",
+"105"
+],
+[
+"106",
+"106"
+],
+[
+"107",
+"107"
+],
+[
+"108",
+"108"
+],
+[
+"109",
+"109"
+],
+[
+"110",
+"110"
+],
+[
+"111",
+"111"
+],
+[
+"112",
+"112"
+],
+[
+"113",
+"113"
+],
+[
+"114",
+"114"
+],
+[
+"115",
+"115"
+],
+[
+"116",
+"116"
+],
+[
+"117",
+"117"
+],
+[
+"118",
+"118"
+],
+[
+"119",
+"119"
+],
+[
+"120",
+"120"
+]
+]
+},
+"@disableNativeMods"
+]
+},
+{
+"l": "Corrections",
+"o": [
+"@weatherFix",
+"@rainFix",
+{
+"k": "rain_fix",
+"l": "Priorité du réglage de pluie (F10)",
+"h": "Le réglage F10 en jeu est actif. Réinitialise-le pour utiliser le correctif de pluie ci-dessus.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+"@steadierSound"
+]
+}
+]
+},
+{
+"l": "Manette",
+"g": [
+{
+"l": "DualSense",
+"o": [
+"@dsInput",
+"@dsTriggers",
+"@dsTriggerStrength",
+"@dsHaptics",
+"@dsLightbar"
+]
+},
+{
+"l": "Sticks",
+"o": [
+{
+"k": "left_stick_sensitivity",
+"l": "Sensibilité du stick gauche",
+"h": "Règle la vitesse du stick gauche. Sous 100 %, la vitesse de déplacement est limitée.",
+"c": [
+[
+"25%",
+"25%"
+],
+[
+"50%",
+"50%"
+],
+[
+"60%",
+"60%"
+],
+[
+"70%",
+"70%"
+],
+[
+"80%",
+"80%"
+],
+[
+"90%",
+"90%"
+],
+[
+"100%",
+"100%"
+],
+[
+"110%",
+"110%"
+],
+[
+"120%",
+"120%"
+],
+[
+"130%",
+"130%"
+],
+[
+"140%",
+"140%"
+],
+[
+"150%",
+"150%"
+],
+[
+"175%",
+"175%"
+],
+[
+"200%",
+"200%"
+]
+]
+},
+{
+"k": "left_stick_curve",
+"l": "Courbe du stick gauche",
+"h": "La courbe quadratique améliore la précision des petits mouvements du stick.",
+"c": [
+[
+"linear",
+"Linéaire"
+],
+[
+"quadratic",
+"Progressive"
+]
+]
+},
+{
+"k": "right_stick_sensitivity",
+"l": "Sensibilité du stick droit",
+"h": "Règle la vitesse du stick droit. Sous 100 %, la vitesse de rotation est limitée.",
+"c": [
+[
+"25%",
+"25%"
+],
+[
+"50%",
+"50%"
+],
+[
+"60%",
+"60%"
+],
+[
+"70%",
+"70%"
+],
+[
+"80%",
+"80%"
+],
+[
+"90%",
+"90%"
+],
+[
+"100%",
+"100%"
+],
+[
+"110%",
+"110%"
+],
+[
+"120%",
+"120%"
+],
+[
+"130%",
+"130%"
+],
+[
+"140%",
+"140%"
+],
+[
+"150%",
+"150%"
+],
+[
+"175%",
+"175%"
+],
+[
+"200%",
+"200%"
+]
+]
+},
+{
+"k": "right_stick_curve",
+"l": "Courbe du stick droit",
+"h": "La courbe quadratique améliore la précision des petits mouvements du stick.",
+"c": [
+[
+"linear",
+"Linéaire"
+],
+[
+"quadratic",
+"Progressive"
+]
+]
+}
+]
+}
+]
+},
+{
+"l": "Avancé",
+"g": [
+{
+"l": "Shaders et processeur",
+"o": [
+"@prepareMode",
+"@lazyPipelines",
+"@subrenderWorkers",
+"@asyncCompute",
+"@dlssPreset",
+"@gpuCrashDiagnostics"
+]
+},
+{
+"l": "Mémoire",
+"o": [
+"@cardBudget",
+"@streamBudget",
+"@keptMipsMb",
+"@mipBias",
+"@dstorageCacheGb"
+]
+},
+{
+"l": "Rendu neuronal",
+"o": [
+{
+"k": "neural_rendering",
+"l": "Rendu neuronal",
+"h": "Éclairage amélioré par IA sur RTX, expérimental. Réduit fortement les FPS et consomme beaucoup de VRAM.",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "neural_rendering_scale",
+"l": "Résolution du rendu neuronal",
+"h": "Baisse la valeur pour gagner des FPS avec un éclairage IA plus doux.",
+"c": [
+[
+"100%",
+"100%"
+],
+[
+"75%",
+"75%"
+],
+[
+"50%",
+"50%"
+],
+[
+"25%",
+"25%"
+]
+]
+},
+{
+"k": "neural_rendering_passes",
+"l": "Passes de rendu neuronal",
+"h": "",
+"c": [
+[
+"1x",
+"1 ×"
+],
+[
+"2x",
+"2 ×"
+],
+[
+"3x",
+"3 ×"
+]
+]
+},
+{
+"k": "neural_rendering_style",
+"l": "Style du rendu neuronal",
+"h": "",
+"c": [
+[
+"natural",
+"Naturel"
+],
+[
+"standard",
+"Standard"
+],
+[
+"cinematic",
+"Cinéma"
+]
+]
+},
+{
+"k": "neural_rendering_strength",
+"l": "Intensité du rendu neuronal",
+"h": "",
+"c": [
+[
+"100%",
+"100%"
+],
+[
+"80%",
+"80%"
+],
+[
+"60%",
+"60%"
+],
+[
+"40%",
+"40%"
+],
+[
+"20%",
+"20%"
+]
+]
+},
+{
+"k": "neural_rendering_detail",
+"l": "Détail du rendu neuronal",
+"h": "",
+"c": [
+[
+"100%",
+"100%"
+],
+[
+"75%",
+"75%"
+],
+[
+"50%",
+"50%"
+],
+[
+"25%",
+"25%"
+],
+[
+"0%",
+"0%"
+]
+]
+},
+{
+"k": "neural_rendering_local_tone",
+"l": "Ton local du Neural Rendering",
+"h": "",
+"c": [
+[
+"0%",
+"0%"
+],
+[
+"25%",
+"25%"
+],
+[
+"50%",
+"50%"
+],
+[
+"75%",
+"75%"
+],
+[
+"100%",
+"100%"
+]
+]
+},
+{
+"k": "neural_rendering_skin_detail",
+"l": "Détail de peau du Neural Rendering",
+"h": "",
+"c": [
+[
+"auto",
+"Automatique"
+],
+[
+"0%",
+"0%"
+],
+[
+"25%",
+"25%"
+],
+[
+"50%",
+"50%"
+],
+[
+"75%",
+"75%"
+],
+[
+"100%",
+"100%"
+]
+]
+},
+{
+"k": "neural_rendering_auto_mask",
+"l": "Masque auto du Neural Rendering",
+"h": "",
+"c": [
+[
+"off",
+"Non"
+],
+[
+"on",
+"Oui"
+]
+]
+},
+{
+"k": "neural_rendering_preset",
+"l": "Préréglage du rendu neuronal",
+"h": "",
+"c": [
+[
+"auto",
+"Automatique"
+],
+[
+"A",
+"A"
+],
+[
+"B",
+"B"
+]
+]
+}
+]
+}
+]
+}
+]

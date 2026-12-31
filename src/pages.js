@@ -159,7 +159,7 @@ const TO_GAME = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', 
 let ACTS = null;
 async function actions(o) {
   if (ACTS && !o) return ACTS;
-  o ||= E().installed ? (await dream.call('viSettings')).value : null; if (!o) return ACTS || [];
+  o ||= E().installed ? (await rere.call('viSettings')).value : null; if (!o) return ACTS || [];
   return (ACTS = o.pages.find((p) => p.l === 'Clavier et souris').g.flatMap((g) => g.o.filter((x) => Array.isArray(x.d)).map((x) => ({ id: x.b, name: x.l, help: x.h, group: g.l, d: x.d }))));
 }
 const does = (p) => (p === 'none' ? 'Ne fait plus rien' : ACTS?.find((a) => a.id === TO_GAME[p])?.name.replace(/^Croix directionnelle \S+( \/ )?/, '') || '');
@@ -236,8 +236,8 @@ async function renderAccount() {
   const stat = (v, t) => el('div', {}, el('strong', {}, v), el('span', {}, t));
   $('#astats').hidden = a.players.length < 2;
   $('#astats').replaceChildren(stat(hours(total), 'de jeu depuis le launcher'), stat(String(a.players.length), a.players.length > 1 ? 'joueurs sur ce PC' : 'joueur sur ce PC'), stat(last ? day(last) : 'Jamais', 'dernière partie'));
-  const T = (await dream.call('trophies')).value;
-  if (T && page === 'account') { const b = el('button', { className: 'versTrophees', onclick: () => { Sons.play('clic'); go('trophees'); } }, el('img', { src: '../assets/trophees/or.webp', alt: '' }), el('div', {}, el('strong', {}, `${T.game.filter((t) => t.at).length} sur 55`), el('span', {}, 'trophées gagnés'))); $('#astats').append(b); celebrate(T); }
+  const T = (await rere.call('trophies')).value;
+  if (T && page === 'account') { const b = el('button', { className: 'versTrophees', onclick: () => { Sons.play('clic'); go('trophees'); } }, el('img', { src: '../assets/trophees/or.webp', alt: '' }), el('div', {}, el('strong', {}, ((l) => `${l.filter((t) => t.at).length} sur ${l.length}`)(S.menuHere ? T.game : T.list)), el('span', {}, 'trophées gagnés'))); $('#astats').append(b); celebrate(T); }
   const parts = [];
   if (!d) {
     const wait = el('p', { className: 'soft', hidden: true }, 'La page Discord est ouverte dans ton navigateur. '), cancel = link('Annuler', () => call('discordCancel')); wait.append(cancel);

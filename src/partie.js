@@ -64,7 +64,7 @@ const dir = (root) => path.join(root, 'Trophees'), file = (root, who) => path.jo
 
 /** Pose la DLL à côté du mod menu s'il est actif, sinon dans son propre dossier. Renvoie le dossier à donner au moteur. */
 async function install(root, menuDir) {
-  const to = menuDir || path.join(dir(root), 'dll'), f = path.join(to, DLL), next = await fsp.readFile(path.join(__dirname, '..', 'assets', 'trophees', DLL));
+  const to = menuDir || path.join(dir(root), 'dll'), f = path.join(to, DLL), next = await fsp.readFile(path.join(require('./modmenu').base(), 'trophees', DLL));
   await fsp.mkdir(dir(root), { recursive: true }); await fsp.mkdir(to, { recursive: true });
   const now = await fsp.readFile(f).catch(() => null);
   if (!now || !now.equals(next)) { await fsp.writeFile(`${f}.tmp`, next); await fsp.rename(`${f}.tmp`, f); }

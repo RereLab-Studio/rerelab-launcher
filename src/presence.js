@@ -1,7 +1,7 @@
 'use strict';
 // Affiche « Joue à … » sur le profil Discord pendant la partie. Tout passe par l'application Discord de ce PC : rien n'est envoyé ailleurs.
 const net = require('net');
-const PIPE = (i) => (process.platform === 'win32' ? `\\\\?\\pipe\\discord-ipc-${i}` : `${process.env.DREAM_DISCORD_IPC || '/tmp/discord-ipc-'}${i}`);
+const PIPE = (i) => (process.platform === 'win32' ? `\\\\?\\pipe\\discord-ipc-${i}` : `${process.env.RERE_DISCORD_IPC || '/tmp/discord-ipc-'}${i}`);
 const frame = (op, o) => { const b = Buffer.from(JSON.stringify(o)), h = Buffer.alloc(8); h.writeUInt32LE(op, 0); h.writeUInt32LE(b.length, 4); return Buffer.concat([h, b]); };
 
 /** Ouvre la liaison avec l'application Discord. Rend null si elle est fermée ou si elle refuse. */

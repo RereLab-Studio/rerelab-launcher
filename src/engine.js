@@ -1,15 +1,14 @@
 'use strict';
+const { MANETTE } = require('./ancien'); // nom de variable attendu par le moteur
 // RéRé Engine : le moteur qui fait tourner GTA 6, rangé dans le dossier RereLab de l'ordinateur.
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const { spawn } = require('child_process');
 const { UserError } = require('./lib');
-const skin = require('./skin');
 
-const { OLD, NEW } = require('./maison');
-/** Nom du programme du jeu : l'ancien tant que le changement de nom n'est pas fait. */
-const exe = (g) => g?.exe || OLD.exe;
+const { NEW } = require('./maison');
+const exe = () => NEW.exe;
 const GAME_EXE = 'game_scarlett_master.exe', TITLE_ID = '7952987A';
 const isFile = (p) => fsp.stat(p).then((s) => s.isFile(), () => false);
 const isDir = (p) => fsp.stat(p).then((s) => s.isDirectory(), () => false);
@@ -44,6 +43,8 @@ const LAUNCH = {
   asyncCompute: ['Calcul en parallèle', 'Gagne des images par seconde. À couper si le pilote plante.', true, yesNo],
   dlssPreset: ['Modèle DLSS', '', 'default', [['default', 'Automatique'], ...plain('M', 'L', 'K', 'J', 'E', 'D', 'C', 'B', 'A')]],
   gpuCrashDiagnostics: ['Détails des plantages', 'Note plus d’informations, avec un peu moins d’images par seconde.', false, yesNo],
+  gpuGuard: ['Protection de la carte graphique', 'À activer si la carte décroche. Limite les boucles très longues et saute le verre et des rayons sur AMD. Les shaders sont refaits.', false, yesNo],
+  easeTextures: ['Alléger les textures lointaines', 'Seulement quand la mémoire de la carte est pleine. Évite de gros ralentissements sur les petites cartes.', false, yesNo],
   cardBudget: mb('Limite de mémoire vidéo', 'Vide : automatique. 512 minimum.', 'Mo'),
   streamBudget: mb('Mémoire du chargement des textures', 'Vide : meilleure qualité. 512 minimum.', 'Mo'),
   keptMipsMb: mb('Réserve pour les textures', 'Vide : automatique.', 'Mo'),
@@ -118,6 +119,28 @@ function advise({ gpu, vramGb, width, height }) {
     upscaler: /rtx/i.test(gpu) ? 'dlss' : /intel|arc/i.test(gpu) ? 'xess' : 'fsr',
   };
 }
+/** Beau et fluide, selon la carte de chacun. Seul le niveau 3 a été mesuré, sur une RTX 5080. Les autres sont des estimations prudentes. */
+const SMOOTHS = [
+  { console: 'series-s', resolution: '1920x1080', game: preset('performance', '1 level down', '50%', '40%') },
+  { console: 'series-s', resolution: '1920x1080', game: preset('quality', 'full', '70%', '50%') },
+  { console: 'series-x', resolution: '2560x1440', game: preset('balanced', 'full', '70%', '50%') },
+  { console: 'ps5-pro', resolution: '2560x1440', game: preset('quality', 'full', '70%', '50%') },
+];
+/** Puissance de la carte, de 0 à 3, d'après son nom et sa mémoire. Une carte inconnue ou de portable reste prudente. */
+function smoothLevel({ gpu, vramGb } = {}) {
+  const n = String(gpu || ''), gb = vramGb || 0, rtx = n.match(/RTX\s*(\d)0(\d)0\s*(Ti)?/i), rx = n.match(/RX\s*(\d)(\d)(\d)0\s*(XTX|XT|GRE)?/i), slim = /laptop|mobile|max-q|\d{3,4}(M|S)\b/i.test(n);
+  let lv = 0;
+  if (rtx) {
+    const gen = +rtx[1], rank = +rtx[2] + (rtx[3] ? .5 : 0);
+    lv = gen >= 5 ? (rank >= 7.5 ? 3 : rank >= 7 ? 2 : rank >= 6 ? 1 : 0) : gen === 4 ? (rank >= 8 ? 3 : rank >= 7 ? 2 : rank >= 6 ? 1 : 0) : gen === 3 ? (rank >= 8 ? 2 : rank >= 6 ? 1 : 0) : gen === 2 && rank >= 7 ? 1 : 0;
+  } else if (rx) {
+    const gen = +rx[1], rank = +rx[2];
+    lv = gen === 9 ? (+rx[3] >= 7 ? 2 : 1) : gen === 7 ? (rank >= 7 ? 2 : 1) : gen === 6 ? (rank >= 8 ? 2 : rank >= 6 ? 1 : 0) : 0;
+  }
+  if (slim) lv = Math.max(0, lv - 1);
+  return Math.min(lv, gb >= 15 ? 3 : gb >= 9.5 ? 2 : gb >= 7.5 ? 1 : 0);
+}
+const smooth = (a) => SMOOTHS[smoothLevel(a)];
 const same = (a, b) => (a === 'default' ? !b || b === a : a === b);
 /** Trois ambiances simples, placées autour de ce que la carte peut faire. */
 function moods(a) {
@@ -127,7 +150,9 @@ function moods(a) {
     { id: 'equilibre', name: 'Équilibré', preset: PRESETS[mid][0], console: top === 'series-s' ? 'series-s' : 'series-x' },
     { id: 'beau', name: 'Beau', preset: PRESETS[mid + 1][0], console: top },
     { id: 'ultra', name: 'Ultra fluide', preset: 'ultra', console: top },
+    { id: 'net', name: 'Beau et fluide', preset: null, console: smooth(a || undefined).console },
     { id: 'calme', name: 'Ultra tranquille', preset: 'calme', console: top },
+    { id: 'juste', name: 'Test équitable', preset: null, console: 'series-x' },
   ];
 }
 const fits = (values, game) => Object.entries(values).every(([k, v]) => same(v, game[k]));
@@ -169,13 +194,40 @@ function editIni(src, values) {
   }
   return lines.join(eol) + eol;
 }
-async function writeGame(dataDir, values) {
+// Un réglage à la fois : deux écritures en même temps en perdraient un.
+let writing = Promise.resolve();
+function writeGame(dataDir, values) { const p = writing.then(() => putGame(dataDir, values)); writing = p.catch(() => {}); return p; }
+async function putGame(dataDir, values) {
   const good = Object.fromEntries(Object.entries(values).filter(([k, v]) => checkGame(k, v)));
   if (!Object.keys(good).length) return;
   const f = gameFile(dataDir);
   await fsp.mkdir(path.dirname(f), { recursive: true });
   await fsp.writeFile(`${f}.tmp`, editIni(await fsp.readFile(f, 'utf8').catch(() => ''), good));
   await fsp.rename(`${f}.tmp`, f);
+}
+
+/** Test équitable : l'image revient aux réglages de la console, sans images générées. Les touches et le compteur ne bougent pas. */
+const FAIR = [...PAGES.slice(0, 2).flatMap((p) => p.g.flatMap((g) => g.o)).map((o) => o.k).filter(Boolean), 'frame_rate', 'frame_pacing'];
+const FAIR_MORE = /^((?:neural_rendering|upscaler|frame_|rt_|dlss|sharpen)\w*)\s*=\s*(.*?)\s*$/;
+/** Beau et fluide : le meilleur compromis mesuré en ville. La définition 2560 × 1440 s'ajoute à part. */
+/** Le rendu neuronal (DLSS 5) n'a pas de bouton ici : on change seulement sa ligne, si elle existe. Renvoie la valeur d'avant. */
+async function neural(dataDir, value) {
+  let was = null;
+  const p = writing.then(async () => {
+    const f = gameFile(dataDir), src = await fsp.readFile(f, 'utf8').catch(() => ''), re = /^([ \t]*neural_rendering[ \t]*=[ \t]*)([^\r\n]*?)([ \t]*)$/m, m = src.match(re);
+    if (!m) return; was = m[2]; if (was === value) return;
+    await fsp.writeFile(`${f}.tmp`, src.replace(re, `$1${value}$3`)); await fsp.rename(`${f}.tmp`, f);
+  });
+  writing = p.catch(() => {}); await p; return was;
+}
+function fair(dataDir) {
+  const p = writing.then(async () => {
+    const f = gameFile(dataDir), src = await fsp.readFile(f, 'utf8').catch(() => ''), keys = new Set(FAIR);
+    if (!src) return;
+    const out = src.replace(/^[ \t]*([a-z0-9_]+)[ \t]*=[^\r\n]*/gm, (l, k) => (keys.has(k) || FAIR_MORE.test(l.trim()) ? `${k} = default` : l));
+    await fsp.writeFile(`${f}.tmp`, out); await fsp.rename(`${f}.tmp`, f);
+  });
+  writing = p.catch(() => {}); return p;
 }
 
 // ---------- Clavier et souris (bindings.ini) ----------
@@ -220,98 +272,31 @@ async function writeKeys(file, values) {
   await fsp.rename(`${file}.tmp`, file);
 }
 
-// ---------- Installation ----------
-async function readJson(file) { try { return JSON.parse(await fsp.readFile(file, 'utf8')); } catch { return null; } }
-async function resolveSource(dir) {
-  if (!dir) return null;
-  for (const d of [dir, path.join(dir, 'vodka-win64')]) if (await isFile(path.join(d, 'vodka.exe')) && await isDir(path.join(d, 'shader-replace'))) return d;
-  return null;
-}
-/** Cherche l'ancienne installation à reprendre, avec ses réglages. */
-async function findSource({ configFile, guesses = [] }) {
-  const c = (await readJson(configFile)) || {}, p = c.paths || {};
-  let dir = null;
-  for (const d of [text(p.larpExe) && path.dirname(p.larpExe), ...guesses]) if ((dir = await resolveSource(d))) break;
-  if (!dir) return null;
-  const named = Object.entries(c.profiles && typeof c.profiles === 'object' ? c.profiles : {}).filter(([n, v]) => n.length <= 40 && v && typeof v === 'object').slice(0, 30);
-  const profiles = Object.fromEntries(named.map(([n, v]) => [n, { launch: cleanLaunch(v.launch), game: Object.fromEntries(Object.entries(v.settings || {}).filter(([k, x]) => checkGame(k, x))) }]));
-  return { profiles, profile: text(c.activeProfile) || 'Principal', dir, gameDir: text(p.gameDir), dataDir: text(p.dataDir), cacheDir: text(p.cacheDir), bindings: text(p.bindings), launch: cleanLaunch(c.launch) };
-}
-const SKIP_ENGINE = /^(kerosene-backup|vicex-backup|linux|scripts|dlss-int8|dlss-nr-compat|data|cache|vodka(-launcher)?\.exe|\.vodka-.*|changelog\.md)$/i;
-async function plan(from, to, skip = () => false, out = [], rel = '') {
-  for (const e of await fsp.readdir(path.join(from, rel), { withFileTypes: true })) {
-    const r = path.join(rel, e.name);
-    if (skip(r, e.name)) continue;
-    if (e.isDirectory()) { out.push({ dir: path.join(to, r) }); await plan(from, to, skip, out, r); }
-    else if (e.isFile()) out.push({ from: path.join(from, r), to: path.join(to, r), size: (await fsp.stat(path.join(from, r))).size });
-  }
-  return out;
-}
-/** Copie tout dans un dossier provisoire, vérifie, puis met en place. L'original n'est jamais modifié. */
-async function install(source, root, progress = () => {}) {
-  const dirs = { engine: path.join(root, NEW.engine), data: path.join(root, 'Profil'), cache: path.join(root, 'Cache') };
-  const tmp = path.join(root, 'installation-en-cours');
-  await fsp.rm(tmp, { recursive: true, force: true });
-  const t = { engine: path.join(tmp, NEW.engine), data: path.join(tmp, 'Profil'), cache: path.join(tmp, 'Cache') };
-  const jobs = [
-    ...await plan(source.dir, t.engine, (r, n) => SKIP_ENGINE.test(r) || /\.(log|dmp)$/i.test(n)),
-    // Un profil déjà repris n'est jamais remplacé : il contient les parties jouées depuis.
-    ...(!await isDir(dirs.data) && source.dataDir && await isDir(source.dataDir) ? await plan(source.dataDir, t.data, (r, n) => n === 'temp' || /\.dmp$/i.test(n)) : []),
-    ...(!await isDir(dirs.cache) && source.cacheDir && await isDir(source.cacheDir) ? await plan(source.cacheDir, t.cache, (r) => r === 'dstorage') : []),
-  ];
-  const total = jobs.reduce((a, j) => a + (j.size || 0), 0);
-  const st = await fsp.statfs(await fsp.mkdir(root, { recursive: true }).then(() => root));
-  if (st.bavail * st.bsize < total * 1.1 + 5e8) throw new UserError(`Il faut ${Math.ceil(total / 1e9) + 1} Go libres pour installer RéRé Engine.`);
-  try {
-    for (const d of Object.values(t)) await fsp.mkdir(d, { recursive: true });
-    let done = 0;
-    for (const j of jobs) {
-      if (j.dir) { await fsp.mkdir(j.dir, { recursive: true }); continue; }
-      await fsp.copyFile(j.from, j.to);
-      if ((await fsp.stat(j.to)).size !== j.size) throw new Error(`copie incomplète : ${j.to}`);
-      progress(done += j.size, total);
-    }
-    const src = await fsp.readFile(path.join(source.dir, 'vodka.exe'));
-    const themed = skin.known(src);
-    await fsp.writeFile(path.join(t.engine, NEW.exe), themed ? skin.dress(src) : src, { mode: 0o755 });
-    if (await isFile(path.join(t.engine, 'README.md'))) await fsp.rename(path.join(t.engine, 'README.md'), path.join(t.engine, 'CREDITS.md'));
-    await fsp.writeFile(path.join(t.engine, 'MODIFICATIONS.txt'), `RéRé Engine est une version modifiée de Vodka (par skuza et ses contributeurs), licence GPL-3.0 ou ultérieure.\r\nModifié par le launcher RéRéLab le ${new Date().toISOString().slice(0, 10)} : nom du programme, nom, logo et titre affichés.\r\nLicence : LICENSE. Auteurs : CREDITS.md et dossier licenses.\r\n`);
-    const old = dirs.engine + '.ancien';
-    await fsp.rm(old, { recursive: true, force: true });
-    if (await isDir(dirs.engine)) await fsp.rename(dirs.engine, old);
-    await fsp.rename(t.engine, dirs.engine);
-    for (const k of ['data', 'cache']) if (!await isDir(dirs[k])) await fsp.rename(t[k], dirs[k]);
-    await fsp.rm(old, { recursive: true, force: true }).catch(() => {});
-    let { bindings, gameDir } = source;
-    // Un fichier de touches rangé avec l'ancienne installation est repris aussi.
-    if (bindings && !(gameDir && path.resolve(bindings).startsWith(path.resolve(gameDir) + path.sep)) && await isFile(bindings)) {
-      const own = path.join(dirs.data, 'touches.ini');
-      if (!await isFile(own)) await fsp.copyFile(bindings, own);
-      bindings = own;
-    }
-    return { dir: dirs.engine, dataDir: dirs.data, cacheDir: dirs.cache, gameDir, bindings, launch: source.launch, profiles: source.profiles, profile: source.profile, themed, logo: 5, exe: NEW.exe };
-  } finally { await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}); }
-}
-
 // ---------- Lancement ----------
 const ready = async (g) => !!g?.dir && await isFile(path.join(g.dir, exe(g)));
 const gameOk = async (dir) => !!dir && await isFile(path.join(dir, GAME_EXE));
 const flag = (v) => (v ? '1' : '0');
 
 function baseEnv(g, base) {
-  const env = Object.fromEntries(Object.entries(base).filter(([k]) => !/^LARP_/i.test(k)));
+  const env = Object.fromEntries(Object.entries(base).filter(([k]) => !/^(LARP|BEDROCK)_/i.test(k)));
   const l = g.launch, d = (n) => path.join(g.dir, n);
   Object.assign(env, { LARP_LOG: 'info', NO_COLOR: '1', LARP_GAME_DIR: g.gameDir, LARP_CACHE_DIR: g.cacheDir, LARP_DATA_DIR: g.dataDir, LARP_SHADER_REPLACE: d('shader-replace'),
     LARP_OVERLAY_THEME: 'preset=obsidian', LARP_DLSS_PATH: d('dlss'), LARP_FSR_PATH: d('fsr'), LARP_XESS_PATH: d('xess'), LARP_STREAMLINE_DIR: d('streamline'),
     LARP_RT: 'hardware', LARP_ULTRAWIDE: flag(l.ultrawide), LARP_LAZY_PIPELINES: flag(l.lazyPipelines), LARP_RAIN_FIX: flag(l.rainFix) });
-  delete env.DREAM_PAD; if (g.pad) env.DREAM_PAD = g.pad;
+  // Moteur Bedrock : ce nom de variable y est un interrupteur, coupé d'origine, et le pilote NVIDIA n'est jamais modifié.
+  if (g.second) { delete env.LARP_SHADER_REPLACE; env.BEDROCK_NVPROFILE = '0'; env.LARP_OVERLAY_THEME = 'preset=rerelab;iris=#8b5cff,#ff3d97,#ff9a4d'; if (g.french !== false) env.LARP_OVERLAY_LANG = 'fr'; }
+  // Ce moteur applique lui-même la carte de la manette et la montre au mod menu : l'ancienne variable la ferait deux fois.
+  delete env[MANETTE]; delete env.RERELAB_PAD; if (g.pad) env[g.second ? 'RERELAB_PAD' : MANETTE] = g.pad;
   if (g.bindings) env.LARP_MNK_BINDINGS = g.bindings;
   const set = (k, on, v = '1') => { if (on) env[k] = String(v); };
   set('LARP_RESOLUTION', l.resolution !== 'default', l.resolution);
   set('LARP_AUDIO_BUFFER_MS', l.steadierSound, 150);
   set('LARP_AUDIO_MMCSS', l.steadierSound);
   set('LARP_DLSS_PRESET', l.dlssPreset !== 'default', l.dlssPreset);
-  set('LARP_MFG_UNLOCKER', l.useMfgUnlocker, path.join(g.dir, 'mfg', 'MFGUnlocker.dll'));
+  const mfg = path.join(g.dir, 'mfg', 'MFGUnlocker.dll'); set('LARP_MFG_UNLOCKER', l.useMfgUnlocker && fs.existsSync(mfg), mfg);
+  // Sans protection, tout est calculé comme sur la console. Chaque valeur est écrite, même celle d'origine : un ancien moteur n'avait pas les mêmes.
+  Object.assign(env, l.gpuGuard ? { LARP_LOOP_GUARD: '1', LARP_AMD_GLASS_PREPASS: '0', LARP_DROP_LOST_RAYS: '1' } : { LARP_LOOP_GUARD: '0', LARP_AMD_GLASS_PREPASS: '1' });
+  env.LARP_STREAM_PRESSURE = flag(l.easeTextures);
   // Le menu et le suivi des trophées ont leur propre dossier : celui des autres mods n’est jamais modifié.
   const own = g.modMenu || g.trophies?.dir;
   set('LARP_MODS_DIR', !!own, own);
@@ -452,4 +437,6 @@ async function importProfile(from, dataDir, stamp = Date.now()) {
   await fsp.rename(tmp, dataDir);
 }
 
-module.exports = { fitMode, guard, drawn, calmPreset, fits, cardNeed, moods, ultraExtra, advise, CONSOLES, currentConsole, consoleChange, readKeysText, keyValue, editKeys, allKeys, keysFile, writeKeys, PRESETS, currentPreset, exe, PAGES, LAUNCH, DEFAULTS, checkLaunch, cleanLaunch, checkGame, readGame, editIni, writeGame, resolveSource, findSource, install, ready, gameOk, baseEnv, playArgs, prepareArgs, play, parseProgress, createPreparer, newest, findProfiles, resolveProfile, importProfile };
+/** Nouvelle installation : la Series X, en 3840 × 2160 fixe. Rien ne dépend de l'écran tant que le joueur n'a pas choisi. */
+const freshLaunch = () => ({ ...cleanLaunch(undefined), console: 'series-x', resolution: '3840x2160' });
+module.exports = { freshLaunch, SMOOTHS, smooth, smoothLevel, neural, fair, fitMode, guard, drawn, calmPreset, fits, cardNeed, moods, ultraExtra, advise, CONSOLES, currentConsole, consoleChange, readKeysText, keyValue, editKeys, allKeys, keysFile, writeKeys, PRESETS, currentPreset, exe, PAGES, LAUNCH, DEFAULTS, checkLaunch, cleanLaunch, checkGame, readGame, editIni, writeGame, ready, gameOk, baseEnv, playArgs, prepareArgs, play, parseProgress, createPreparer, newest, findProfiles, resolveProfile, importProfile };

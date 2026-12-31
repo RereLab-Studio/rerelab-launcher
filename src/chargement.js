@@ -10,7 +10,7 @@ const Loader = (() => {
   // Chaque image a son mouvement de caméra : [départ, arrivée].
   const MOVES = [['scale(1.04)', 'scale(1.13) translate(-1.6%,-1%)'], ['scale(1.14) translate(1.6%,1%)', 'scale(1.05)'], ['scale(1.12) translate(-2%,.6%)', 'scale(1.12) translate(2%,-.6%)']];
   const TIPS = [
-    ['RéRé Shaders', 'Lance-le une fois avant de jouer. Le jeu charge plus vite et saccade moins.'],
+    ['RéRé Shaders', 'La première partie les prépare, environ 20 minutes. Les suivantes démarrent bien plus vite.'],
     ['Touche F10', 'Elle ouvre les réglages pendant la partie. Pas besoin de quitter le jeu.'],
     ['Touche F9', 'Elle affiche ou cache les images par seconde.'],
     ['Mod menu', () => `Appuie sur ${key} pendant la partie, en mode histoire. Échap le ferme.`],
@@ -22,6 +22,7 @@ const Loader = (() => {
     ['Commandes', 'Tu peux changer chaque bouton de ta manette et chaque touche du clavier.'],
     ['Ça rame ?', 'Choisis « Fluide » sur l’accueil. Le jeu gagne des images par seconde.'],
   ];
+  const tips = () => TIPS.filter(([t]) => t !== 'Mod menu' || S.menuHere);
   const STEPS = { moteur: 'Démarrage du moteur', image: 'Ouverture du jeu', shaders: 'Chargement des shaders', pret: 'C’est prêt' };
   /** La couleur la plus vive de l'image : la barre et la lueur la reprennent. */
   function tint(im) {
@@ -51,7 +52,7 @@ const Loader = (() => {
     }, () => { own = own.filter((x) => x !== u); order = order.filter((x) => x !== u); if (!order.length) order = [...BASE]; next(); });
   }
   function hint() {
-    const t = TIPS[tip++ % TIPS.length], z = q('.conseil'); z.classList.remove('vu');
+    const t = tips()[tip++ % tips().length], z = q('.conseil'); z.classList.remove('vu');
     setTimeout(() => { if (!mode) return; z.firstElementChild.textContent = t[0]; z.lastElementChild.textContent = typeof t[1] === 'function' ? t[1]() : t[1]; z.classList.add('vu'); }, 260);
     clearTimeout(tipTurn); tipTurn = setTimeout(hint, 8000);
   }
@@ -69,8 +70,8 @@ const Loader = (() => {
     q('.passer').textContent = label; box.className = calm ? 'calme' : ''; shown = goal = 0; q('.scenes').replaceChildren();
     box.dataset.mode = m; q('.entete span').textContent = m === 'jeu' ? 'GTA 6' : 'RéRé Shaders';
     order = own.length ? [...own] : [...BASE]; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    at = 0; tip = Math.floor(Math.random() * TIPS.length); q('.points').replaceChildren(...order.map(() => el('i')));
-    q('.touchesjeu').replaceChildren(...[[key, 'Mod menu'], ['F10', 'Réglages en jeu'], ['F9', 'Images par seconde']].map(([k, t]) => el('span', {}, el('kbd', {}, k), t))); status('moteur', ''); Scene.mode('light'); document.body.classList.add('charge');
+    at = 0; tip = Math.floor(Math.random() * tips().length); q('.points').replaceChildren(...order.map(() => el('i')));
+    q('.touchesjeu').replaceChildren(...[...(S.menuHere ? [[key, 'Mod menu']] : []), ['F10', 'Réglages en jeu'], ['F9', 'Images par seconde']].map(([k, t]) => el('span', {}, el('kbd', {}, k), t))); status('moteur', ''); Scene.mode('light'); document.body.classList.add('charge');
     requestAnimationFrame(() => box.classList.add('on')); next(); hint(); draw();
     addEventListener('keydown', esc, true);
   }

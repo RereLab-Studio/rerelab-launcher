@@ -1,21 +1,37 @@
 'use strict';
 // Menu de jeu RéRéLab : une DLL à part, chargée par RéRé Engine seulement quand il est activé.
 const fs = require('fs'), lib = require('./lib'), fsp = require('fs/promises'), path = require('path'), crypto = require('crypto');
-const DLL = 'RereLab-Menu.dll', SRC = path.join(__dirname, '..', 'assets', 'menu'), DEFAULT_KEY = 116, NOCLIP = 117;
+const DLL = 'RereLab-Menu.dll', OWN = path.join(__dirname, '..', 'assets'), DEFAULT_KEY = 116, NOCLIP = 117;
 // Touches que le jeu et RéRé Engine n’utilisent pas déjà (F4, F9, F10 et F12 sont prises).
 const KEYS = { 45: 'Inser', 36: 'Début', 35: 'Fin', 46: 'Suppr', 33: 'Page haut', 34: 'Page bas', 106: 'Pavé *', 107: 'Pavé +', 109: 'Pavé -', 110: 'Pavé .', 111: 'Pavé /',
   ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [96 + i, `Pavé ${i}`])), ...Object.fromEntries([1, 2, 3, 5, 6, 7, 8, 11].map((n) => [111 + n, `F${n}`])) };
 const dirs = (root) => { const d = path.join(root, 'Mod Menu'); return { d, bin: path.join(d, 'dll'), ini: path.join(d, 'config.ini'), log: path.join(d, 'menu.log') }; };
+// La version publiée n'a ni la DLL du menu ni celle des trophées : leurs pages se cachent. Sur un PC qui les avait déjà, elles sont gardées à côté des réglages.
+const PARTS = [['menu', DLL], ['trophees', 'RereLab-Trophees.dll']];
+let kept = null;
+const full = (d) => !!d && PARTS.every((p) => fs.existsSync(path.join(d, ...p)));
+const base = () => (full(OWN) ? OWN : full(kept) ? kept : null);
+const here = () => !!base();
+const keepIn = (d) => { kept = d; };
+/** Avant de passer à une version publiée : met de côté le menu et les trophées livrés avec celle-ci. */
+async function keep() {
+  if (!kept || !full(OWN)) return false;
+  const copy = async (a, b) => { await fsp.mkdir(path.dirname(b), { recursive: true }); await fsp.writeFile(`${b}.tmp`, await fsp.readFile(a)); await fsp.rename(`${b}.tmp`, b); };
+  const lic = path.join('menu', 'licences'), files = [...PARTS.map((p) => path.join(...p)), ...(await fsp.readdir(path.join(OWN, lic))).map((f) => path.join(lic, f)), ...(await fsp.readdir(path.join(OWN, 'menu'))).filter((f) => f.endsWith('.bin')).map((f) => path.join('menu', f))];
+  for (const f of files) await copy(path.join(OWN, f), path.join(kept, f));
+  return full(kept);
+}
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
 /** Copie le menu à côté du moteur s’il manque ou s’il a changé. Renvoie le dossier à donner au moteur. */
 async function install(root) {
+  const SRC = path.join(base(), 'menu');
   const { d, bin } = dirs(root), next = await fsp.readFile(path.join(SRC, DLL)), to = path.join(bin, DLL);
   await fsp.mkdir(bin, { recursive: true });
   const now = await fsp.readFile(to).catch(() => null);
   if (!now || sha(now) !== sha(next)) { await fsp.writeFile(`${to}.tmp`, next); await fsp.rename(`${to}.tmp`, to); }
   // La DLL d'avant le changement de nom ferait un deuxième menu.
-  await fsp.unlink(path.join(bin, 'DreamRP-Menu.dll')).catch((e) => { if (e.code !== 'ENOENT') throw e; });
+  await fsp.unlink(path.join(bin, `${require('./ancien').NOM}-Menu.dll`)).catch((e) => { if (e.code !== 'ENOENT') throw e; });
   await fsp.mkdir(path.join(d, 'licences'), { recursive: true });
   for (const f of await fsp.readdir(path.join(SRC, 'licences'))) await fsp.writeFile(path.join(d, 'licences', f), await fsp.readFile(path.join(SRC, 'licences', f)));
   await write(root, await read(root));
@@ -23,10 +39,10 @@ async function install(root) {
 }
 /** Depuis la 3.2, F5 ouvre le menu et F6 sert au noclip. Une touche choisie par le joueur est gardée. */
 function modern(t) {
-  const v = Number(t.match(/^version=(\d+)/m)?.[1]); if (v >= 5) return t;
-  if (v === 4) {  // 3.6 : R1 + flèche gauche remplace L2 + R2, et la protection des FPS est là d'office, sous 30
+  const v = Number(t.match(/^version=(\d+)/m)?.[1]); if (v >= 5) return /^touche=\d+/m.test(t) ? t : t.replace(/^version=.*$/m, `$&\ntouche=${DEFAULT_KEY}`);
+  if (v === 4) {  // 3.6 : R1 + flèche gauche remplace L2 + R2, et la protection des FPS attend que le joueur l'allume
     t = t.replace(/^version=.*$/m, 'version=5').replace(/^manette=0\r?$/m, 'manette=4'); if (!t.endsWith('\n')) t += '\n';
-    for (const [k, x] of [['fps_auto', 1], ['fps_cible', 30]]) if (!new RegExp(`^valeur=${k}:`, 'm').test(t)) t += `valeur=${k}:${x}\n`;
+    for (const [k, x] of [['fps_auto', 0], ['fps_cible', 30]]) if (!new RegExp(`^valeur=${k}:`, 'm').test(t)) t += `valeur=${k}:${x}\n`;
     return t;
   }
   const fresh = !/^version=/m.test(t), old = Number(t.match(/^touche=(\d+)/m)?.[1]) || 45, k = old === 45 ? DEFAULT_KEY : old;
@@ -126,4 +142,4 @@ async function status(root, since) {
   if (/n’a pas pu démarrer|n’est pas celle que le menu connaît/.test(t)) return 'error';
   return /Relié au jeu/.test(t) ? 'ok' : 'wait';
 }
-module.exports = { modern, install, key, setKey, others, add, toggle, look, setLook, carry, bring, rest, status, KEYS, DLL };
+module.exports = { here, keepIn, keep, base, modern, install, key, setKey, others, add, toggle, look, setLook, carry, bring, rest, status, KEYS, DLL };

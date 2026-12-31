@@ -1,154 +1,62 @@
 [
  {
-  "v": "3.7.2",
-  "date": "2026-12-30",
-  "title": "GTA 6 trouvé, même renommé",
+  "v": "3.9.4",
+  "date": "2026-12-31",
+  "title": "Fidèle à la console",
   "items": [
    [
-    "Le nom ne compte plus",
-    "Le launcher reconnaît GTA 6 à son fichier de lancement et à ses données. Les fichiers ajoutés sont ignorés."
+    "Au plus près de la console",
+    "Le moteur ne limite plus les boucles et ne baisse plus les textures sans demander. Le verre et les rayons sont calculés aussi sur AMD."
    ],
    [
-    "Tu sais ce qui manque",
-    "Mon jeu montre le fichier de lancement, les données et le moteur. Ce qui manque est en rouge."
+    "Un compteur honnête",
+    "F9 compte seulement les images vraiment affichées."
+   ],
+   [
+    "Une protection si ta carte décroche",
+    "Le launcher te la propose après un plantage. Elle se coupe dans les options du jeu."
    ]
   ]
  },
  {
-  "v": "3.7.1",
-  "date": "2026-12-30",
-  "title": "GTA 6 trouvé plus simplement",
+  "v": "3.9.3",
+  "date": "2026-12-31",
+  "title": "Tout pour GTA 6",
   "items": [
    [
-    "Choisis-le toi-même",
-    "Le bouton « Choisir le fichier » est sur l’accueil et dans Mon jeu."
+    "La mise à jour toute seule",
+    "Quand une version est publiée, le bouton « Mise à jour » apparaît en haut sur chaque PC. Un clic la télécharge, la vérifie et rouvre le launcher."
    ],
    [
-    "Mon jeu cherche tout seul",
-    "Un clic sur « Mon jeu » lance la recherche. Le jeu trouvé est choisi pour toi, il reste à cliquer sur « Jouer »."
+    "Un accueil plus simple",
+    "L’onglet FiveM est parti. Le launcher s’ouvre directement sur GTA 6."
+   ],
+   [
+    "La musique dès l’ouverture",
+    "30 secondes de musique à chaque ouverture. Elle se change ou se coupe dans Réglages, page Sons."
+   ],
+   [
+    "Beau et fluide",
+    "Un nouveau mode qui se règle selon la carte graphique de chacun. Sur une RTX 5080, en 2560 × 1440, il passe de 26 à 50 FPS à pied et de 23 à environ 34 en voiture, par rapport à du 3840 × 2400 très chargé."
+   ],
+   [
+    "Test équitable",
+    "Un nouveau mode pour comparer les FPS à armes égales : réglages de la Series X, en 3840 × 2160, sans images générées ni mod menu."
    ]
   ]
  },
  {
-  "v": "3.7.0",
-  "date": "2026-12-30",
-  "title": "Quatre langues et un chargement tout neuf",
+  "v": "3.8.1",
+  "date": "2026-12-31",
+  "title": "Un seul moteur, bien rangé",
   "items": [
    [
-    "Le launcher parle quatre langues",
-    "Clique sur le drapeau en haut à droite : français, anglais, espagnol ou allemand. Le mod menu suit, et il a aussi ses drapeaux dans ses réglages."
+    "Un seul moteur",
+    "RéRé Engine 2 est maintenant complet dans un seul dossier. L’ancien est mis de côté, rien n’est effacé."
    ],
    [
-    "Tes images au chargement",
-    "L’écran des shaders montre tes propres images, en grand, avec des couleurs qui suivent chaque image. Les anciennes sont parties."
-   ],
-   [
-    "Beaucoup plus léger pendant le jeu",
-    "Quand GTA 6 tourne, le launcher se met au repos et rend sa mémoire à la carte graphique. Il revient dès que tu le rouvres."
-   ]
-  ]
- },
- {
-  "v": "3.6.0",
-  "date": "2026-12-30",
-  "title": "Un compteur par voiture",
-  "items": [
-   [
-    "329 compteurs différents",
-    "Chaque voiture, moto, hélico, avion et bateau a le sien : cadran, couleurs et aiguille changent d’un modèle à l’autre."
-   ],
-   [
-    "Essence et voyants",
-    "La jauge suit le réservoir. Voyant pompe sur la réserve, voyant moteur seulement s’il est gravement abîmé ou à sec."
-   ],
-   [
-    "Ultra tranquille",
-    "Un nouveau mode sur l’accueil : tous les détails, avec de la marge pour ta carte. Les modes trop lourds, qui faisaient tomber le jeu à 3 FPS, sont baissés au lancement."
-   ],
-   [
-    "R1 + flèche gauche",
-    "Le nouveau raccourci du mod menu à la manette. L2 + R2 reste au choix."
-   ],
-   [
-    "Shaders au choix",
-    "Prépare-les avant d’allumer le jeu, ou laisse le jeu les charger au lancement."
-   ],
-   [
-    "Aussi dans le mod menu",
-    "Plein et réparation en un bouton, essence réaliste, protection des FPS et alerte quand la carte graphique est pleine."
-   ]
-  ]
- },
- {
-  "v": "3.5.0",
-  "date": "2026-12-30",
-  "title": "Ton tableau de bord",
-  "items": [
-   [
-    "Un compteur dans chaque véhicule",
-    "Super, sportive, ancienne, muscle, tout-terrain, camion, police, moto, vélo, hélico, avion et bateau : chacun a le sien. Il apparaît en bas à droite quand tu montes dedans."
-   ],
-   [
-    "Mise à jour en un clic",
-    "Le launcher voit tout seul une nouvelle version rangée dans tes Téléchargements. Un clic, et il se rouvre à jour. Tu peux revenir à la version d’avant."
-   ],
-   [
-    "Tes statistiques",
-    "Temps de jeu jour par jour, plus longue partie, trophées et histoire, pour chaque joueur."
-   ],
-   [
-    "Annonces de trophées refaites",
-    "Une carte plus belle, avec ta progression sur 55 et des confettis pour l’or et le platine."
-   ],
-   [
-    "Mode streamer",
-    "Le mod menu et les annonces restent sur ton écran, mais ne sont pas filmés. Ton nom et tes dossiers sont cachés dans le launcher."
-   ],
-   [
-    "Tes réglages dans un fichier",
-    "Garde tout ce que tu as réglé, ou emporte-le sur un autre PC."
-   ]
-  ]
- },
- {
-  "v": "3.4.0",
-  "date": "2026-12-30",
-  "title": "La manette d’abord",
-  "items": [
-   [
-    "Mod menu à la manette",
-    "L2 et R2 ensemble pour l’ouvrir, sur Xbox et PlayStation."
-   ],
-   [
-    "Deux menus au choix",
-    "Un petit rangé sur le côté, ou un grand au centre, de 70 à 150 %."
-   ],
-   [
-    "Génération d’images",
-    "Le jeu passe au premier plan après le chargement, pour qu’elle puisse démarrer."
-   ],
-   [
-    "Première personne",
-    "La partie ne démarre plus tout le temps dans cette vue."
-   ]
-  ]
- },
- {
-  "v": "3.3.0",
-  "date": "2026-12-29",
-  "title": "Le grand mod menu",
-  "items": [
-   [
-    "Garage en vrai",
-    "Les véhicules tournent devant toi, et tu gardes les tiens."
-   ],
-   [
-    "Modes et Fluidité",
-    "Tes options en un clic, et la foule qui s’allège quand les images par seconde baissent."
-   ],
-   [
-    "Trophées par joueur",
-    "55 trophées en jeu, chacun les siens."
+    "Des shaders gardés",
+    "Ceux que tu as déjà préparés restent bons. Le launcher annonce le vrai temps, et sa barre suit le vrai travail."
    ]
   ]
  }

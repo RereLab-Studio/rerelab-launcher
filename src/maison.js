@@ -2,7 +2,8 @@
 // Passage de l'ancien nom au nouveau sur le disque. Chaque étape est un simple changement de nom :
 // si Windows refuse, tout reste comme avant et le launcher réessaie à la prochaine ouverture.
 const fs = require('fs'), fsp = fs.promises, path = require('path'), zlib = require('zlib'), crypto = require('crypto');
-const OLD = { root: 'DreamRP', engine: 'Dream Engine', exe: 'DreamRP GTA6.exe', user: 'DreamRP Launcher', app: 'DreamRP Launcher.exe' };
+const { NOM, COURT } = require('./ancien');
+const OLD = { root: NOM, engine: `${COURT} Engine`, exe: `${NOM} GTA6.exe`, user: `${NOM} Launcher`, app: `${NOM} Launcher.exe` };
 // « RereLab » tout court existe déjà chez certains, avec d'autres données : on n'y touche jamais, sauf si la 3.1 y a rangé le jeu.
 const MID = 'RereLab', NEW = { root: 'RereLab Launcher', engine: 'RereLab Engine', exe: 'RereLab GTA6.exe', user: 'RereLab Launcher', app: 'RereLab Launcher.exe' };
 const has = (p) => fs.existsSync(p);
@@ -66,7 +67,7 @@ async function swap(to, make) {
 }
 /**
  * Prépare « RereLab Launcher.exe » avec le R et le nom RéRéLab. Seuls l'icône et le nom affiché changent.
- * L'ancien « DreamRP Launcher.exe » devient le même fichier : une icône encore épinglée dessus montre le bon logo.
+ * L'ancien programme devient le même fichier : une icône encore épinglée dessus montre le bon logo.
  * Renvoie vrai quand le nouveau programme est prêt.
  */
 async function program(dir, patchFile) {
@@ -88,6 +89,6 @@ async function program(dir, patchFile) {
 }
 /** Efface les programmes mis de côté. Ceux qui servent encore partiront la prochaine fois. */
 async function tidy(dir) {
-  for (const f of await fsp.readdir(dir).catch(() => [])) if (/^(DreamRP|RereLab) Launcher\.exe\.\d+\.ancien$/.test(f)) await fsp.unlink(path.join(dir, f)).catch(() => {});
+  for (const f of await fsp.readdir(dir).catch(() => [])) if ([OLD.app, NEW.app].some((n) => f.startsWith(`${n}.`)) && /\.exe\.\d+\.ancien$/.test(f)) await fsp.unlink(path.join(dir, f)).catch(() => {});
 }
 module.exports = { OLD, NEW, userData, root, repoint, settle, program, tidy };

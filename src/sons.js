@@ -38,13 +38,13 @@ const Sons = (() => {
     const { s, g } = amb, t = ctx.currentTime; amb = null;
     g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); s.stop(t + fade + 0.05);
   }
-  /** Ambiance d'un onglet : la course pour DreamRP, 30 secondes de musique pour GTA 6. */
+  /** Ambiance d'un onglet : la course pour RéRéLab, 30 secondes de musique pour GTA 6. */
   async function ambiance(kind) {
     stop(0.35);
     if (!ready()) return;
     const mine = want;
     if (!cache[kind]) {
-      const r = await dream.call('sound', kind);
+      const r = await rere.call('sound', kind);
       if (!r.value) return;
       const b = new Uint8Array(r.value);
       try { cache[kind] = await ctx.decodeAudioData(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch { return void (kind === 'musique' && toast('Cette musique ne peut pas être lue. Choisis un autre fichier.', true)); }

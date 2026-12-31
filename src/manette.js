@@ -1,5 +1,5 @@
 'use strict';
-// Réglages de manette. Le jeu les lit au lancement, par la variable DREAM_PAD (voir dream-pad.c).
+// Réglages de manette. Le jeu les lit au lancement, par une variable (voir rere-pad.c).
 const PARTS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'V', 'M', 'L3', 'R3', 'U', 'D', 'L', 'R', 'LT', 'RT'];
 const DEFAULT = { map: Object.fromEntries(PARTS.map((p) => [p, p])), swap: false, invertL: false, invertR: false, deadL: 0, deadR: 0, trigger: 1 };
 const RANGE = { deadL: 20, deadR: 20, trigger: 9 };

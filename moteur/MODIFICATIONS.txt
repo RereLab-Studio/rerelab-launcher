@@ -1,0 +1,28 @@
+RÉRÉ ENGINE 2 (RereLab GTA6.exe)
+================================
+
+RéRé Engine 2 est une version modifiée de Bedrock 0.9.1-1, de sanzaru-js et de ses
+contributeurs, elle-même tirée de VODKA 0.9.1, de skuza et de ses contributeurs.
+Licence : GPL-3.0 ou ultérieure, comme l'original. Voir LICENSE, CREDITS.md et le
+dossier licenses. RéRéLab n'est pas affilié à ces projets. Aucune garantie.
+
+Original : https://github.com/sanzaru-js/Bedrock, version v0.9.1-bedrock.1
+
+Modifié par RereLab le 30 décembre 2026 / Modified by RereLab on 30 December 2026 :
+- nom, logo, icône et titre de la fenêtre du jeu ;
+- couleurs, icônes et textes français du compteur (F9) et des réglages en jeu (F10) ;
+- RERELAB_PAD : boutons de la manette choisis dans le launcher ;
+- RERELAB_PAD_HOOK : le mod menu peut lire la manette.
+
+Modifié par RereLab le 31 décembre 2026 / Modified by RereLab on 31 December 2026 :
+- boucles des shaders du jeu sans limite (LARP_LOOP_GUARD=1 remet la garde à 65 536) ;
+- géométries par structure de rayons : limite de Direct3D 12 (2^24) au lieu de 65 536 ;
+- verre et rayons calculés sur toutes les cartes AMD (LARP_AMD_GLASS_PREPASS=0 et
+  LARP_DROP_LOST_RAYS=1 remettent la protection) ;
+- textures jamais baissées quand la mémoire est pleine (LARP_STREAM_PRESSURE=1 le permet) ;
+- compteur F9 : seulement les images vraiment affichées, sans estimation.
+Les dossiers de shaders et les fichiers .dll sont ceux de la version d'origine.
+
+Le code source exact de ce programme est dans « code-source-RereLab.zip », à côté de ce
+fichier, avec la liste des changements (rerelab/modifications.patch) et les commandes de
+fabrication (rerelab/compiler).

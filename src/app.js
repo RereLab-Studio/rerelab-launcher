@@ -1,7 +1,7 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => document.querySelectorAll(s);
-let S, page = 'home', game = 'rp';
+let S, page = 'home', game = 'vi';
 
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
@@ -15,7 +15,7 @@ function toast(msg, bad) {
 }
 /** Appelle le launcher ; affiche l'erreur et renvoie undefined si ça échoue. */
 async function call(name, ...a) {
-  const r = await dream.call(name, ...a);
+  const r = await rere.call(name, ...a);
   if (r.error) { toast(r.error, true); return undefined; }
   return r.value === undefined ? true : r.value;
 }
@@ -24,11 +24,6 @@ const gb = (n) => `${Math.round(n)} Go`;
 const row = (title, sub, ...acts) => el('div', { className: 'row' }, el('div', {}, el('strong', {}, title), sub ? el('span', {}, sub) : null), el('div', { className: 'acts' }, ...acts));
 const link = (label, onclick, bad) => el('button', { className: bad ? 'link bad' : 'link', onclick }, label);
 const empty = (title, text, btn) => el('div', { className: 'empty' }, el('strong', {}, title), el('p', {}, text), btn);
-const REASONS = {
-  gta6: 'C’est un dossier GTA VI. Il n’existe pas de version PC officielle : choisis ton dossier GTA V.',
-  notgta: 'GTA V n’est pas dans ce dossier. Choisis celui qui contient GTA5.exe.',
-  missing: 'Ce dossier n’existe plus.',
-};
 
 const day = (t) => new Date(t).toLocaleDateString(I18N.locale(), { day: 'numeric', month: 'long' });
 const E = () => S.engine;
@@ -50,9 +45,11 @@ async function showCrash(f) {
   d.returnValue = ''; Sons.play('non'); d.showModal();
   await new Promise((r) => d.addEventListener('close', r, { once: true }));
   if (d.returnValue !== 'ok') return;
+  if (f.fix.id === 'clean') return playVi(true);
   if (f.fix.id === 'repair') return repair();
   if (f.fix.id === 'game') return go('profile');
   if (f.fix.id === 'fluide') return setMood('fluide');
+  if (f.fix.id === 'protect') { if (await call('protectCard')) { Sons.play('ok'); toast('La protection de la carte est activée.'); await load(); } return; }
   await call('crashHelp', f.fix.id);
 }
 $$('[data-aide]').forEach((b) => (b.onclick = async () => {
@@ -63,10 +60,10 @@ $$('[data-aide]').forEach((b) => (b.onclick = async () => {
 }));
 $('#mmadd').onclick = async () => addGameMods(await call('pickGameMods'));
 $('#crashlog').onclick = () => call('open', 'gameLog');
-const MOOD_TEXT = { fluide: 'Mode Fluide : le jeu ira plus vite.', equilibre: 'Mode Équilibré : fluide et beau.', beau: 'Mode Beau : la plus belle image pour ta carte.', ultra: 'Mode Ultra fluide : beaux détails et FPS au maximum.', calme: 'Mode Ultra tranquille : tous les détails, avec de la marge pour ta carte.' };
-async function setMood(id) { if (await call('setMood', id)) { Sons.play('ok'); toast(MOOD_TEXT[id]); } renderMoods(); }
+const MOOD_TEXT = { fluide: 'Mode Fluide : le jeu ira plus vite.', equilibre: 'Mode Équilibré : fluide et beau.', beau: 'Mode Beau : la plus belle image pour ta carte.', ultra: 'Mode Ultra fluide : beaux détails et FPS au maximum.', calme: 'Mode Ultra tranquille : tous les détails, avec de la marge pour ta carte.', juste: 'Test équitable : Series X en 3840 × 2160, sans images générées ni mod menu.', net: 'Mode Beau et fluide, réglé pour ta carte graphique.' };
+async function setMood(id) { const r = await call('setMood', id); if (r) { Sons.play('ok'); toast(r.gpu ? `Mode Beau et fluide, réglé pour ta ${r.gpu} : ${r.size}.` : MOOD_TEXT[id]); } renderMoods(); }
 async function renderMoods() {
-  const r = E().installed && await dream.call('moods'); if (!r?.value) return;
+  const r = E().installed && await rere.call('moods'); if (!r?.value) return;
   $('#console').replaceChildren(el('span', {}, 'Console'), ...[['ps5-pro', 'ps5', 'PS5 Pro', 'La plus belle image. 12 Go de mémoire vidéo conseillés.'], ['series-x', 'xbox', 'Series X', 'Belle image et bonnes textures.'], ['series-s', 'xbox', 'Series S', 'La plus légère, pour gagner en fluidité.']].map(([id, logo, t, h]) => {
     const b = el('button', { title: h, onclick: async () => { if (await call('setConsole', id)) { Sons.play('ok'); toast(`${t} : ${h}`); } renderMoods(); } }, el('span', {}, brand(logo), t)); b.setAttribute('aria-pressed', id === r.value.console); return b; }));
   $('#mood').replaceChildren(el('span', {}, 'Graphiques'), ...r.value.list.map((m) => { const b = el('button', { onclick: () => setMood(m.id) }, el('span', {}, m.name)); b.setAttribute('aria-pressed', m.id === r.value.current); return b; }));
@@ -80,12 +77,13 @@ function renderVi() {
   if (w?.total) bar.setAttribute('aria-valuenow', pctOf(w)); else bar.removeAttribute('aria-valuenow');
   const idle = v.installed && !v.running;
   $('#server').textContent = w ? (w.total ? `Installation : ${pctOf(w)} %, ${go1(w.done)} sur ${go1(w.total)} Go` : 'Préparation de la copie…')
-    : !v.installed ? (v.source ? 'Copie le jeu, tes réglages et tes sauvegardes dans RéRéLab.' : v.gameOk ? 'GTA 6 est trouvé. Il manque le moteur pour le lancer.' : 'Il reste à trouver le fichier de GTA 6.')
+    : !v.installed ? (v.source ? 'Le moteur de RéRéLab est trouvé. Il reste à l’installer.' : v.gameOk ? 'GTA 6 est trouvé. Il manque le moteur pour le lancer.' : 'Il reste à trouver le fichier de GTA 6.')
     : v.stopping ? 'Arrêt du jeu…' : v.running ? 'Le jeu tourne.'
     : !v.gameOk ? 'Il reste à trouver le fichier de GTA 6.'
     : busy() ? 'RéRé Shaders travaille. Tu pourras jouer juste après.'
     : v.failed ? `${v.failed.title}.`
-    : v.ready ? 'Tout est prêt.' : 'Lance RéRé Shaders avant de jouer pour limiter les saccades.';
+    : v.first ? 'Première partie avec ce moteur : compte environ 20 minutes, une seule fois.'
+    : v.ready || v.installed ? 'Tout est prêt.' : 'Lance RéRé Shaders avant de jouer pour limiter les saccades.';
   big.classList.toggle('stop', v.running);
   big.firstElementChild.textContent = w ? 'Installation' : !v.installed ? (v.source ? 'Installer' : v.gameOk ? 'Moteur absent' : 'Rechercher GTA 6') : v.running ? 'Arrêter le jeu' : v.gameOk ? 'Jouer' : 'Rechercher GTA 6';
   big.disabled = !!w || v.stopping || (idle && busy());
@@ -93,16 +91,16 @@ function renderVi() {
   const seek = !v.gameOk && !v.running && !(v.failed && idle) && (v.installed || !v.source); // le jeu reste à trouver
   side.hidden = !!w || !seek && !(v.failed && idle) && (v.installed || v.source);
   side.textContent = seek ? 'Choisir le fichier' : v.installed ? 'Comprendre et corriger' : 'J’ai déjà les fichiers';
-  side.onclick = () => (seek ? pickVi() : v.installed ? showCrash(v.failed) : pick('old'));
+  side.onclick = () => (seek ? pickVi() : v.installed ? showCrash(v.failed) : pick());
   $('#choix').hidden = !(v.installed && v.gameOk && !w);
   $('#d3').textContent = !v.gameOk ? 'À rechercher' : v.installed ? v.player || 'Joueur 1' : 'Trouvé';
   if (!v.installed) return;
   $$('#choix button').forEach((b) => (b.disabled = v.running || busy()));
   if (v.failed && v.failed.at !== crashSeen && page === 'home' && !document.querySelector('dialog[open]')) showCrash(v.failed);
   const p = v.prepare;
-  $('#d1').textContent = busy() ? (p.total ? `${pctOf(p)} %` : 'Recherche…') : p.state === 'failed' ? 'Arrêté avant la fin' : v.ready ? `Prêt depuis le ${day(v.ready.at)}` : 'À lancer';
+  $('#d1').textContent = busy() ? (p.total ? `${pctOf(p)} %` : 'Recherche…') : p.state === 'failed' ? 'Arrêté avant la fin' : v.ready ? 'Prêt' : 'À lancer';
   $('#d1b').style.width = busy() ? `${pctOf(p)}%` : v.ready ? '100%' : '0';
-  $('#d2').textContent = 'Image, son'; dream.call('modMenu').then((r) => { if (r.value) { menuKey = Loader.key = r.value.key.name; $('#d5').textContent = r.value.on ? menuKey : 'Coupé'; } });
+  $('#d2').textContent = 'Image, son'; rere.call('modMenu').then((r) => { if (r.value) { menuKey = Loader.key = r.value.key.name; $('#d5').textContent = r.value.on ? menuKey : 'Coupé'; } });
 }
 
 const CELLS = 60;
@@ -154,10 +152,10 @@ async function watchLoading() {
   let skip = false; const n = (x) => x.toLocaleString(I18N.locale());
   Loader.show('jeu', { label: 'Voir le jeu', skip: () => { skip = true; } }); setTimeout(freeGpu, 700);
   for (;;) {
-    const p = (await dream.call('loadStatus')).value; if (!p) break;
-    const real = p.total ? p.done / p.total : 0, guess = p.last > 3000 ? Math.min(.94, p.ms / p.last) : Math.min(.3, p.ms / 60000);
-    if (skip || p.over) { if (p.step === 'pret' && !skip) { Loader.progress(1, 'pret'); await new Promise((r) => setTimeout(r, 900)); } await dream.call('loadEnd'); break; }
-    Loader.progress(Math.min(.97, Math.max(guess, p.total ? .08 + real * .89 : 0)), p.step, p.total && p.done ? `${n(p.done)} sur ${n(p.total)}` : p.total ? `${n(p.total)} à vérifier` : '');
+    const p = (await rere.call('loadStatus')).value; if (!p) break;
+    const real = Math.max(p.part || 0, p.part ? 0 : p.total ? p.done / p.total : 0), guess = p.first ? Math.min(.9, p.ms / 1200000) : p.last > 3000 ? Math.min(.94, p.ms / p.last) : Math.min(.3, p.ms / 60000);
+    if (skip || p.over) { if (p.step === 'pret' && !skip) { Loader.progress(1, 'pret'); await new Promise((r) => setTimeout(r, 900)); } await rere.call('loadEnd'); break; }
+    Loader.progress(Math.min(.97, Math.max(guess, p.total ? .08 + real * .89 : 0)), p.step, p.first ? 'Première préparation : environ 20 minutes, une seule fois. Laisse le jeu ouvert.' : p.total && p.done ? `${n(p.done)} sur ${n(p.total)}` : p.total ? `${n(p.total)} à vérifier` : '');
     await new Promise((r) => setTimeout(r, 300));
   }
   Loader.hide(); await load();
@@ -190,7 +188,7 @@ async function watchShaders() {
 }
 async function installVi() {
   E().installing = { done: 0, total: 0 }; renderVi();
-  const t = setInterval(async () => { const r = await dream.call('installProgress'); if (r.value && page === 'home' && game === 'vi') { E().installing = r.value; renderVi(); } }, 400);
+  const t = setInterval(async () => { const r = await rere.call('installProgress'); if (r.value && page === 'home' && game === 'vi') { E().installing = r.value; renderVi(); } }, 400);
   const r = await call('installEngine'); clearInterval(t); await load();
   if (!r) return;
   toast('Installation terminée. Windows peut demander ton accord pour régler la carte graphique.');
@@ -383,65 +381,12 @@ async function renderProfile(games = []) {
 }
 
 function renderHome() {
-  const vi = game === 'vi';
   document.body.dataset.game = game;
   Scene.show(game);
-  $$('.games [data-game]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.game === game));
-  $('#title').replaceChildren(...(vi ? ['GTA 6'] : ['La ville', el('br'), 't’attend.']));
-  $('#where').hidden = vi; $('#bar').hidden = true; $('#play').classList.remove('stop');
-  $$('[data-for]').forEach((b) => (b.hidden = b.dataset.for !== game || (vi && !E().installed && !['profile', 'videos'].includes(b.dataset.go))));
-  $('#play').disabled = vi || !S.joinCode;
-  if (vi) { renderMoods(); return renderVi(); }
-  $('#choix').hidden = true;
-  const g = S.game;
-  $('#gname').textContent = g.ok ? g.name : 'GTA V introuvable';
-  $('#gpath').textContent = g.ok ? caché(g.dir) : 'Indique où le jeu est installé sur ton PC.';
-  $('#gbtn').textContent = g.ok ? 'Changer de dossier' : 'Choisir le dossier';
-  $('#play span').textContent = !S.joinCode ? 'À venir' : g.ok ? 'Jouer' : 'Choisir mon jeu';
-  $('#discord').hidden = true;
-}
-async function renderServer() {
-  if (game !== 'rp') return;
-  const p = $('#server'), i = await call('serverInfo');
-  if (!i || game !== 'rp') return;
-  p.replaceChildren(...({
-    none: ['Le serveur est en construction.'],
-    online: [el('b', {}, `${i.players} ${i.players > 1 ? 'joueurs' : 'joueur'}`), i.max ? ` en ville sur ${i.max} places` : ' en ville'],
-    offline: ['Le serveur est fermé pour le moment.'],
-    unknown: ['État du serveur indisponible. Tu peux quand même essayer de jouer.'],
-  }[i.state]));
-}
-async function renderMods() {
-  const m = await call('mods'), box = $('#modlist');
-  if (m === undefined) return;
-  if (m === null || m === true) return box.replaceChildren(empty('FiveM introuvable', 'Installe FiveM et lance-le une fois. S’il est déjà installé ailleurs, indique son dossier.',
-    el('div', { className: 'acts' }, link('Télécharger FiveM', () => call('open', 'fivem')), link('Choisir le dossier', () => pick('fivem')))));
-  if (!m.length) return box.replaceChildren(empty('Aucun mod installé', 'Glisse un fichier .rpf ou .zip dans cette fenêtre, ou clique sur Ajouter.'));
-  box.replaceChildren(...m.map((x) => {
-    const sw = el('button', { className: 'switch', role: 'switch', onclick: async () => { await call('toggleMod', x.file, !x.enabled); renderMods(); } });
-    sw.setAttribute('aria-checked', x.enabled); sw.setAttribute('aria-label', `Activer ${x.file}`);
-    const r = row(x.file.replace(/\.rpf$/i, ''), `${size(x.size)}, ${x.enabled ? 'activé' : 'désactivé'}`,
-      link('Retirer', async () => { if (await call('removeMod', x.file)) toast('Mod envoyé dans la corbeille.'); renderMods(); }, true), sw);
-    if (!x.enabled) r.classList.add('off');
-    return r;
-  }));
-}
-async function renderVehicles() {
-  const v = await call('vehicles'), box = $('#vehlist');
-  if (v === undefined) return;
-  const none = v === null || v === true;
-  $('#resbtn').textContent = none ? 'Dossier du serveur' : 'Changer de serveur';
-  $('#ensure').hidden = none || !v.length;
-  if (none) return box.replaceChildren(empty('Choisis le dossier du serveur', 'Sélectionne le dossier « resources » de ton serveur FiveM. Les véhicules y seront rangés à part.', link('Choisir le dossier', () => pick('resources'))));
-  if (!v.length) return box.replaceChildren(empty('Aucun véhicule installé', 'Glisse un pack .zip dans cette fenêtre. S’il lui manque un fxmanifest.lua, le launcher le crée.'));
-  box.replaceChildren(...v.map((x) => {
-    const sw = el('button', { className: 'switch', role: 'switch', onclick: async () => { await call('toggleVehicle', x.name, !x.enabled); renderVehicles(); } });
-    sw.setAttribute('aria-checked', x.enabled); sw.setAttribute('aria-label', `Activer ${x.name}`);
-    const r = row(x.name, [x.models.length ? `Nom en jeu : ${x.models.join(', ')}` : 'Nom en jeu inconnu', size(x.size), x.enabled ? 'activé' : 'désactivé'].join(', '),
-    link('Retirer', async () => { if (await call('removeVehicle', x.name)) toast('Véhicule envoyé dans la corbeille.'); renderVehicles(); }, true), sw);
-    if (!x.enabled) r.classList.add('off');
-    return r;
-  }));
+  $('#title').textContent = 'GTA 6';
+  $('#bar').hidden = true; $('#play').classList.remove('stop'); $('#play').disabled = true;
+  $$('[data-for]').forEach((b) => (b.hidden = b.dataset.go === 'menu' && !S.menuHere || !E().installed && !['profile', 'videos'].includes(b.dataset.go)));
+  renderMoods(); return renderVi();
 }
 async function renderPc() {
   const p = await call('pc'); if (!p || page !== 'pc') return;
@@ -449,7 +394,7 @@ async function renderPc() {
   const of = { gpu: G.vram, ram: G.ram, volumes: G.disk, os: G.os }, seen = new Set();
   const all = Object.values(G);
   $('#pcsum').textContent = (all.includes('low') ? 'Un point est sous la configuration minimale. Le jeu peut ralentir ou refuser de se lancer.'
-    : all.includes('unknown') ? 'Rien de bloquant dans ce qui a pu être lu.' : 'Ton PC a ce qu’il faut pour jouer.') + ` Comparé à ${p.edition || 'GTA V Legacy'} et FiveM. Ces informations restent sur ton PC.`;
+    : all.includes('unknown') ? 'Rien de bloquant dans ce qui a pu être lu.' : 'Ton PC a ce qu’il faut pour jouer.') + ` Comparé à ce que RéRéLab conseille pour GTA 6. Ces informations restent sur ton PC.`;
   renderHealth();
   $('#pclist').replaceChildren(...p.sections.map((s) => {
     const g = seen.has(s.key) ? null : of[s.key]; seen.add(s.key);
@@ -461,7 +406,7 @@ const HEALTH = { good: 'Bon', ok: 'À améliorer', low: 'À corriger' };
 let healthRun = 0;
 async function renderHealth(given) {
   const box = $('#sante'), n = ++healthRun; if (box.dataset.state !== 'ok') box.replaceChildren(el('div', { className: 'cadran' }, el('strong', {}, '…')), el('div', { className: 'bilan' }, el('h3', {}, 'Santé du PC'), el('p', {}, 'Je regarde ce qui peut faire ramer ou planter GTA 6…')));
-  const r = given || await dream.call('health'); if (page !== 'pc' || n !== healthRun) return; const h = r.value;
+  const r = given || await rere.call('health'); if (page !== 'pc' || n !== healthRun) return; const h = r.value;
   if (!h) { box.dataset.state = 'none'; return box.replaceChildren(el('div', { className: 'bilan' }, el('h3', {}, 'Santé du PC'), el('p', {}, 'Windows n’a pas répondu. Réessaie dans un instant.'), link('Réessayer', () => renderHealth()))); }
   const bad = h.list.filter((x) => x.state !== 'good'), dial = el('div', { className: 'cadran' }, el('strong', {}, String(h.score)), el('span', {}, 'sur 100')); dial.style.setProperty('--n', h.score); box.dataset.state = 'ok';
   const line = (x) => { const w = row(x.title, x.text, el('span', { className: `grade ${x.state}` }, HEALTH[x.state]), x.fix ? link(x.fix[1], () => call('fixHealth', x.fix[0])) : null); return w; };
@@ -477,6 +422,7 @@ const time = (ms) => (ms < 3600000 ? `${Math.floor(ms / 60000)} min` : `${(Math.
 let trTab = 'jeu', trWhat = 'tous', trOpen = new Set();
 async function renderTrophies() {
   const r = await call('trophies'); if (!r || page !== 'trophees') return; celebrate(r); $('#trnb').textContent = `${r.game.filter((t) => t.at).length} sur 55`;
+  if (!S.menuHere) { trTab = 'launcher'; $('#trnb').textContent = 'Trophées'; } $('#trtab').hidden = !S.menuHere;
   const real = trTab === 'jeu', list = real ? r.game : r.list, plat = r.game[0], got = r.game.filter((t) => t.at).length;
   const seg = (box, items, now, set) => $(box).replaceChildren(...items.map(([k, l]) => { const b = el('button', { onclick: () => { set(k); $('#trbox').scrollTop = 0; renderTrophies(); } }, l); b.setAttribute('aria-pressed', k === now); return b; }));
   seg('#trtab', [['jeu', 'GTA 6'], ['launcher', 'Launcher']], trTab, (k) => (trTab = k)); seg('#trwhat', [['tous', 'Tous'], ['reste', 'À gagner'], ['ok', 'Gagnés']], trWhat, (k) => (trWhat = k));
@@ -508,26 +454,8 @@ function celebrate(r) {
     Sons.play('ok'); b.classList.add('on'); await new Promise((k) => setTimeout(k, 3600)); b.classList.remove('on'); await new Promise((k) => setTimeout(k, 450));
   });
 }
-async function checkTrophies() { if (document.body.classList.contains('charge') || E()?.running) return; const r = await dream.call('trophies'); if (r.value) { $('#trnb').textContent = `${r.value.game.filter((t) => t.at).length} sur 55`; celebrate(r.value); } }
+async function checkTrophies() { if (document.body.classList.contains('charge') || E()?.running) return; const r = await rere.call('trophies'); if (r.value) { if (S.menuHere) $('#trnb').textContent = `${r.value.game.filter((t) => t.at).length} sur 55`; celebrate(r.value); } }
 
-async function renderGraphics() {
-  const g = await call('graphics'); if (!g || page !== 'graphics') return;
-  const box = $('#gfxlist'), label = (id) => g.presets.find((p) => p[0] === id)[1];
-  $('#gfxsum').textContent = `${g.gpu ? `Profil conseillé pour ta ${g.gpu}` : 'Profil conseillé'} : ${label(g.recommended)}.`;
-  $('#presets').hidden = g.missing; $('#gfxback').hidden = !g.backup;
-  if (g.missing) return box.replaceChildren(empty('Lance FiveM une première fois', 'FiveM crée ses réglages au premier lancement. Reviens ensuite ici.'));
-  $('#presets').replaceChildren(...g.presets.map(([id, name]) => {
-    const b = el('button', { onclick: async () => { if (await call('setPreset', id)) toast(`Profil ${name} appliqué. Il sera pris en compte au prochain lancement.`); renderGraphics(); } }, name, id === g.recommended ? el('span', {}, 'conseillé') : null);
-    b.setAttribute('aria-pressed', g.preset === id); return b;
-  }));
-  const top = box.scrollTop;
-  box.replaceChildren(...g.options.map((o) => {
-    const known = o.choices.some((c) => c[0] === g.values[o.id]);
-    const s = el('select', { onchange: async () => { await call('setGraphic', o.id, Number(s.value)); renderGraphics(); } }, known ? null : el('option', { value: '', selected: true, disabled: true }, 'Personnalisé'), ...o.choices.map(([v, t]) => el('option', { value: v, selected: v === g.values[o.id] }, t)));
-    s.setAttribute('aria-label', o.name); return row(o.name, o.cost, s);
-  }));
-  box.scrollTop = top;
-}
 function soundRows() {
   const snd = el('button', { className: 'switch', role: 'switch', onclick: () => setSound('on', !S.sound.on) });
   snd.setAttribute('aria-checked', S.sound.on); snd.setAttribute('aria-label', 'Sons du launcher');
@@ -537,7 +465,7 @@ function soundRows() {
   const changed = async () => { Sons.forget('musique'); await load(); await Sons.ambiance('musique'); if (page === 'settings') renderSettings(); };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, last = Math.max(0, Math.floor(Sons.length() - 30));
   return [row('Sons du launcher', 'Clics, voiture de course, sirènes et musique.', el('div', { className: 'slide' }, vol, vo), snd),
-    row('Musique de l’onglet GTA 6', S.sound.music || 'Musique RéRéLab, 30 secondes', link('Écouter', () => (Sons.playing() ? Sons.stop() : Sons.ambiance('musique').then(() => page === 'settings' && renderSettings()))), S.sound.music ? link('Remettre celle de RéRéLab', async () => { if (await call('resetMusic')) changed(); }) : null, link('Choisir ma musique', async () => { if (await call('pickMusic')) { toast('Musique enregistrée.'); changed(); } })),
+    row('Musique à l’ouverture', S.sound.music || 'Musique RéRéLab, 30 secondes', link('Écouter', () => (Sons.playing() ? Sons.stop() : Sons.ambiance('musique').then(() => page === 'settings' && renderSettings()))), S.sound.music ? link('Remettre celle de RéRéLab', async () => { if (await call('resetMusic')) changed(); }) : null, link('Choisir ma musique', async () => { if (await call('pickMusic')) { toast('Musique enregistrée.'); changed(); } })),
     S.sound.music ? row('Début de l’extrait', 'Choisis ton moment préféré. 30 secondes sont jouées à partir de là.', last ? (() => {
       const o = el('output', {}, mmss(S.sound.start)), r = el('input', { type: 'range', min: 0, max: last, value: Math.min(S.sound.start, last), onchange: async () => { await setSound('start', Number(r.value)); Sons.ambiance('musique'); } });
       const f = () => { r.style.setProperty('--v', `${(r.value / last) * 100}%`); o.textContent = mmss(r.value); }; r.oninput = f; f(); r.setAttribute('aria-label', 'Début de l’extrait'); return el('div', { className: 'slide' }, r, o);
@@ -545,7 +473,7 @@ function soundRows() {
 }
 async function repair() {
   toast('Vérification des fichiers…');
-  const t = setInterval(async () => { const r = await dream.call('repairProgress'); if (r.value) toast(r.value.step === 'copy' ? 'Préparation de la copie de réparation…' : `Vérification : ${pctOf(r.value)} %`); }, 700);
+  const t = setInterval(async () => { const r = await rere.call('repairProgress'); if (r.value) toast(r.value.step === 'copy' ? 'Préparation de la copie de réparation…' : `Vérification : ${pctOf(r.value)} %`); }, 700);
   const r = await call('repairEngine'); clearInterval(t);
   if (!r || r === true) return;
   if (r.lost) return toast(`${r.lost} fichiers n’ont pas pu être remis. Clique sur Réinstaller.`, true);
@@ -557,44 +485,37 @@ const option = async (k, v) => { await call('setOption', k, v); await load(); };
 const kbd = (...k) => el('div', { className: 'touchesjeu' }, ...k.map((x) => el('kbd', {}, x)));
 /** Les pages des réglages : nom, puis des groupes de lignes. */
 function settingPages(key) {
-  const join = el('input', { value: S.joinCode ? `cfx.re/join/${S.joinCode}` : '', placeholder: 'cfx.re/join/…', spellcheck: false, id: 'join' });
-  join.setAttribute('aria-label', 'Lien du serveur');
-  join.onchange = async () => { if (await call('setJoin', join.value.trim())) { toast('Lien enregistré.'); await load(); } };
-  const style = (k, v) => { Look.change(k, v); dream.call('didStyle'); renderSettings(); }, v = E();
+  const style = (k, v) => { Look.change(k, v); rere.call('didStyle'); renderSettings(); }, v = E();
   return [
     ['Général', [['Au quotidien', [
       S.atStart === null ? null : row('Ouvrir avec Windows', 'Le launcher démarre en même temps que ton PC.', bouton('Ouvrir avec Windows', S.atStart, () => option('atStart', !S.atStart))),
       v.installed && v.gameOk ? row('Raccourci Jouer à GTA 6', 'Une icône sur ton bureau qui lance directement le jeu.', link('Créer', async () => { if (await call('gameShortcut')) { Sons.play('ok'); toast('Raccourci créé sur ton bureau.'); } })) : null,
       row('Fermer le launcher en jeu', 'Libère de la mémoire pendant la partie.', bouton('Fermer le launcher en jeu', S.closeOnPlay, () => option('closeOnPlay', !S.closeOnPlay))),
       row('Écran d’ouverture', 'Le logo 3D animé quand tu ouvres le launcher.', bouton('Écran d’ouverture', Look.set.ouverture, () => style('ouverture', !Look.set.ouverture)))]],
-      ['Live et vidéos', [row('Mode streamer', 'Ton live et tes vidéos ne montrent ni le mod menu ni les annonces, et ton nom et tes dossiers sont cachés ici. Fais un essai dans OBS avant ton live. F10 est dessiné par le jeu : il reste filmé.', bouton('Mode streamer', S.streamer, () => option('streamer', !S.streamer)))]],
-      ['Mes réglages', [row('Garder mes réglages', 'Le launcher, les options du jeu, les touches et le mod menu, dans un seul fichier. Sans ton nom ni ton compte.', link('Enregistrer', exportSettings)), row('Remettre mes réglages', 'Depuis un fichier que tu as gardé.', link('Choisir le fichier', importSettings))]],
+      ['Live et vidéos', [row('Mode streamer', !S.menuHere ? 'Ton nom et tes dossiers sont cachés ici. Fais un essai dans OBS avant ton live. F10 est dessiné par le jeu : il reste filmé.' : 'Ton live et tes vidéos ne montrent ni le mod menu ni les annonces, et ton nom et tes dossiers sont cachés ici. Fais un essai dans OBS avant ton live. F10 est dessiné par le jeu : il reste filmé.', bouton('Mode streamer', S.streamer, () => option('streamer', !S.streamer)))]],
+      ['Mes réglages', [row('Garder mes réglages', !S.menuHere ? 'Le launcher, les options du jeu et les touches, dans un seul fichier. Sans ton nom ni ton compte.' : 'Le launcher, les options du jeu, les touches et le mod menu, dans un seul fichier. Sans ton nom ni ton compte.', link('Enregistrer', exportSettings)), row('Remettre mes réglages', 'Depuis un fichier que tu as gardé.', link('Choisir le fichier', importSettings))]],
       ['Communauté', [row('Serveur Discord RéRéLab', 'Viens parler avec les autres joueurs.', discordButton()),
       row('GTA 6 sur ton profil Discord', S.discordReady ? 'Pendant la partie, tes amis voient que tu joues avec RéRéLab Launcher.' : 'Il manque le numéro de ton application Discord, à mettre dans Profil.', ...(S.discordReady ? [bouton('GTA 6 sur ton profil Discord', S.discordGame, () => option('discordGame', !S.discordGame))] : [link('Ouvrir Profil', () => go('account'))]))]]]],
-    ['Apparence', [['Langue', [row('Langue du launcher', 'Change aussi celle du mod menu.', flags())]], ['Style', [
+    ['Apparence', [['Langue', [row('Langue du launcher', S.menuHere ? 'Change aussi celle du mod menu.' : 'Change tous les textes du launcher.', flags())]], ['Style', [
       row('Style du launcher', `${Look.set.mode === 'saisons' ? 'Selon la saison' : 'Fixe'} : ${Look.LIST[Look.now()][0]}`, link('Changer de style', () => go('style'))),
       row('Décor animé', 'Neige, confettis ou feuilles selon le style.', bouton('Décor animé', Look.set.decor, () => style('decor', !Look.set.decor)))]],
       ['Affichage', [
         row('Taille de l’interface', 'Pratique sur un très grand écran.', control('Taille de l’interface', [[.9, 'Petite'], [1, 'Normale'], [1.1, 'Grande'], [1.25, 'Très grande']], S.zoom, (x) => option('zoom', x))),
         row('Effets visuels', 'Le mode léger remplace la 3D par une image fixe, pour les petits PC.', control('Effets visuels', [['auto', 'Auto'], ['full', 'Complets'], ['light', 'Légers']], S.effects, (x) => option('effects', x))),
-        row('Image de l’onglet GTA 6', { default: 'Affiche complète', scene: 'Scène RéRéLab', custom: 'Ton image', '3d': 'Décor 3D animé' }[S.viImage], control('Image de l’onglet GTA 6', [['default', 'Affiche'], ['scene', 'Scène'], ['3d', 'Décor 3D'], ...(S.viImage === 'custom' ? [['custom', 'La mienne']] : [])], S.viImage, async (x) => { if (x === 'custom') return; await call('setViImage', x); await viImage(); await load(); }),
+        row('Image de l’accueil', { default: 'Affiche complète', scene: 'Scène RéRéLab', custom: 'Ton image', '3d': 'Décor 3D animé' }[S.viImage], control('Image de l’accueil', [['default', 'Affiche'], ['scene', 'Scène'], ['3d', 'Décor 3D'], ...(S.viImage === 'custom' ? [['custom', 'La mienne']] : [])], S.viImage, async (x) => { if (x === 'custom') return; await call('setViImage', x); await viImage(); await load(); }),
           link('Choisir une image', async () => { if ((await call('pickViImage')) === 'ok') { await viImage(); await load(); toast('Image enregistrée.'); } }))]]]],
     ['Sons', [['Sons du launcher', soundRows()]]],
     ['Jeux', [['GTA 6', [
       row('Fichier du jeu', v.gameDir ? caché(v.gameDir) : 'À rechercher', link(v.gameOk ? 'Mon jeu' : 'Rechercher', () => go('profile'))),
       row('Options du jeu', 'Graphismes, son, clavier et souris.', link('Ouvrir', () => go('vi'))),
-      row('Commandes', 'Manette Xbox, manette PS5, clavier et souris.', link('Ouvrir', () => go('pad')))]],
-      ['FiveM', [
-        row('Dossier du jeu', S.game.ok ? caché(S.game.dir) : 'Aucun', link('Détecter', detect), link('Choisir', () => pick('game'))),
-        row('Dossier de FiveM', S.fivemDir ? caché(S.fivemDir) : 'Introuvable', link('Choisir', () => pick('fivem'))),
-        row('Lien du serveur', 'Le bouton Jouer rejoint cette adresse.', join)]]]],
+      row('Commandes', 'Manette Xbox, manette PS5, clavier et souris.', link('Ouvrir', () => go('pad')))]]]],
     ['Touches en jeu', [['Pendant la partie', [
-      row('Mod menu', 'Ouvre et ferme le menu, en mode histoire. Sur certains claviers portables, ajoute Fn.', kbd(key), link('Changer', () => go('menu'))),
-      row('Dans le mod menu', 'Flèches pour bouger, Entrée pour choisir, Retour ou Échap pour revenir. La souris marche aussi.', kbd('↑', '↓', 'Entrée', 'Échap')),
-      row('Noclip', 'Traverse les murs et vole. Le menu doit être activé.', kbd('F6')),
+      S.menuHere && row('Mod menu', 'Ouvre et ferme le menu, en mode histoire. Sur certains claviers portables, ajoute Fn.', kbd(key), link('Changer', () => go('menu'))),
+      S.menuHere && row('Dans le mod menu', 'Flèches pour bouger, Entrée pour choisir, Retour ou Échap pour revenir. La souris marche aussi.', kbd('↑', '↓', 'Entrée', 'Échap')),
+      S.menuHere && row('Noclip', 'Traverse les murs et vole. Le menu doit être activé.', kbd('F6')),
       row('Réglages du jeu', 'Le panneau RéRéLab, sans quitter la partie.', kbd('F10')),
       row('Images par seconde', 'Affiche ou cache le compteur.', kbd('F9')),
-      row('Compteur des véhicules', 'Il s’affiche en bas à droite quand tu montes dedans. Place, grandeur, km/h ou mph : dans le mod menu, page Réglages.', link('Voir', () => go('nouveautes')))]]]],
+      S.menuHere && row('Compteur des véhicules', 'Il s’affiche en bas à droite quand tu montes dedans. Place, grandeur, km/h ou mph : dans le mod menu, page Réglages.', link('Voir', () => go('nouveautes')))]]]],
     ['Chargement', [['Écran de chargement', [
       row('Annonces des trophées', 'Une petite carte apparaît en haut à droite de l’écran quand tu gagnes un trophée en jeu.', S.gameToasts ? link('Voir un exemple', () => call('tryToast')) : null, bouton('Annonces des trophées', S.gameToasts, () => option('gameToasts', !S.gameToasts))),
       row('Shaders', 'Avant d’allumer le jeu : Jouer les prépare ici d’abord, puis le jeu démarre tout seul.', control('Quand charger les shaders', [['jeu', 'Au lancement du jeu'], ['avant', 'Avant d’allumer le jeu']], S.shadersWhen, (x) => option('shadersWhen', x))),
@@ -607,30 +528,26 @@ function settingPages(key) {
     ['Moteur', [['RéRé Engine', [
       !v.installed && v.repairable ? row('RéRé Engine', 'Le programme du jeu a disparu. Si ton antivirus l’a supprimé, regarde pourquoi avant de réparer.', link('Réparer', repair)) : null,
       !v.installed && !v.repairable ? row('RéRé Engine', 'Pas encore installé.', link('Installer', () => { game = 'vi'; go('home'); })) : null,
-      v.installed ? row('RéRé Engine', v.themed ? 'Installé' : 'Installé, avec les menus d’origine en jeu.', link('Réparer', repair), link('Ouvrir le dossier', () => call('open', 'engine')), link('Réinstaller', async () => { if (await ask('Réinstaller RéRé Engine ?', 'Tes sauvegardes et tes réglages enregistrés restent en place. RéRéLab utilise sa propre copie des fichiers.', 'Réinstaller')) { game = 'vi'; go('home'); installVi(); } })) : null,
-      v.twoMenus ? row('Menu en jeu, F9 et F10', v.oldMenu ? 'Ancien style.' : 'Nouveau style RéRéLab. Si le jeu ne démarre plus, reviens à l’ancien.', link(v.oldMenu ? 'Mettre le nouveau' : 'Revenir à l’ancien', async () => { if (await call('swapMenu')) { Sons.play('ok'); toast('Menu changé pour le prochain lancement.'); await load(); } })) : null,
+      v.installed ? row('RéRé Engine', `Installé, version ${v.version}`, link('Réparer', repair), link('Ouvrir le dossier', () => call('open', 'engine')), link('Réinstaller', async () => { if (await ask('Réinstaller RéRé Engine ?', 'Tes sauvegardes et tes réglages enregistrés restent en place. RéRéLab utilise sa propre copie des fichiers.', 'Réinstaller')) { game = 'vi'; go('home'); installVi(); } })) : null,
       row('Journal du jeu', 'Utile si le jeu se ferme tout seul.', link('Ouvrir', () => call('open', 'gameLog')))]]]],
     ['Dépannage', [['Si le jeu pose problème', [
-      v.installed ? row('Partie sans mods', 'Lance GTA 6 une fois sans le mod menu ni tes autres mods. Si ça marche, un mod était en cause.', link('Lancer', () => playVi(true))) : null,
+      v.installed ? row('Partie sans mods', !S.menuHere ? 'Lance GTA 6 une fois sans tes mods. Si ça marche, un mod était en cause.' : 'Lance GTA 6 une fois sans le mod menu ni tes autres mods. Si ça marche, un mod était en cause.', link('Lancer', () => playVi(true))) : null,
       row('Santé du PC', 'Mémoire, pilote, disque, alimentation : ce qui peut faire ramer le jeu.', link('Vérifier', () => go('pc'))),
       row('Rapport de bug', 'Met les journaux dans un ZIP sur ton bureau, sans ton nom ni ton dossier personnel. Rien n’est envoyé.', link('Créer', makeReport)),
       CACHE ? row('Shaders gardés', `${size(CACHE)}. Si l’image a des bugs ou des saccades, vide-les : le jeu les refait tout seul.`, link('Vider', clearShaders, true)) : null].filter(Boolean)],
       v.installed ? ['Réglages d’avant', PAST.length ? PAST.slice(0, 8).map((p) => row(p.why, `Avant le changement du ${day(p.at)} à ${new Date(p.at).toLocaleTimeString(I18N.locale(), { hour: '2-digit', minute: '2-digit' })}`, link('Remettre', async () => { if (await call('usePastSettings', p.id)) { Sons.play('ok'); toast('Anciens réglages remis.'); await loadPast(); } }))) : [row('Rien pour l’instant', 'À chaque changement des options du jeu, le launcher garde tes réglages d’avant ici.')]] : null,
-      v.oldName ? ['Nom RéRéLab', [row('Nom du programme du jeu', 'Le jeu porte encore son ancien nom dans le Gestionnaire des tâches. Windows te demandera ton accord pour ta carte graphique.', link('Renommer', renameGame))]] : null].filter(Boolean)],
+      ].filter(Boolean)],
     ['À propos', [['RéRéLab Launcher', [row('Version', S.version, link('Nouveautés', () => go('nouveautes'))), row('Modèle 3D de la voiture', S.carCredit),
       row('Revenir au style de départ', 'Remet le style, les couleurs et le décor. Tes jeux et sauvegardes ne bougent pas.', link('Remettre', () => { Look.reset(); Sons.play('ok'); toast('Style de départ remis.'); renderSettings(); })),
       el('button', { className: 'fine', onclick: () => $('#credits').showModal() }, 'Crédits')]]]],
   ];
 }
 let menuKey = 'F5', PAST = [], CACHE = null;
-async function loadPast() { const r = await dream.call('pastSettings'); PAST = r.value || []; CACHE = (await dream.call('cacheSize')).value ?? null; if (page === 'settings') renderSettings(); }
+async function loadPast() { const r = await rere.call('pastSettings'); PAST = r.value || []; CACHE = (await rere.call('cacheSize')).value ?? null; if (page === 'settings') renderSettings(); }
 async function makeReport() { toast('Je prépare le rapport…'); const f = await call('report'); if (f) { Sons.play('ok'); toast(`${f} est sur ton bureau.`); } }
 async function clearShaders() {
   if (!await ask('Vider les shaders gardés ?', 'Ils partent dans la corbeille. La prochaine partie sera plus longue à charger, le temps de les refaire. Tes sauvegardes ne bougent pas.', 'Vider')) return;
   if (await call('clearCache')) { Sons.play('ok'); toast('C’est vidé. Lance RéRé Shaders pour les refaire tranquillement.'); } await loadPast(); await load();
-}
-async function renameGame() {
-  toast('Windows va te demander ton accord…'); if (await call('renameGame')) { Sons.play('ok'); toast('Tout porte maintenant le nom RéRéLab.'); } await load();
 }
 function renderSettings() {
   const box = $('#setlist'), q = plain($('#setsearch').value.trim()), top = box.scrollTop, pages = settingPages(menuKey);
@@ -655,7 +572,7 @@ function renderStyle() {
   const id = Look.now(), [name, , , , when] = Look.LIST[id], f = $('#stfilm'), set = Look.set;
   if (f.getAttribute('src') !== Look.film(id)) f.src = Look.film(id);
   $('#stnom').textContent = name; $('#stquand').textContent = set.mode === 'saisons' ? `Style de saison, ${when.toLowerCase()}.` : 'Style choisi par toi.';
-  const put = (k, v) => { Look.change(k, v); dream.call('didStyle'); Sons.play('clic'); renderStyle(); }, press = (b, on) => { b.setAttribute('aria-pressed', on); return b; };
+  const put = (k, v) => { Look.change(k, v); rere.call('didStyle'); Sons.play('clic'); renderStyle(); }, press = (b, on) => { b.setAttribute('aria-pressed', on); return b; };
   const pick = el('input', { type: 'color', value: set.perso, oninput: () => { set.fond = 'perso'; Look.change('perso', pick.value); }, onchange: () => renderStyle() }); pick.setAttribute('aria-label', 'Ma couleur');
   const top = $('#stpanel').scrollTop;
   $('#stpanel').replaceChildren(
@@ -667,12 +584,12 @@ function renderStyle() {
   $('#stpanel').scrollTop = top;
 }
 
-const RENDER = { style: renderStyle, home: () => { renderHome(); renderServer(); }, mods: renderMods, vehicles: renderVehicles, graphics: renderGraphics, pc: renderPc, settings: () => { renderSettings(); loadPast.once ||= loadPast(); }, shaders: renderShaders, vi: renderOptions, profile: () => renderProfile(), pad: renderPad, account: renderAccount, videos: renderVideos, menu: renderMenu, trophees: renderTrophies, nouveautes: renderNews };
+const RENDER = { style: renderStyle, home: renderHome, pc: renderPc, settings: () => { renderSettings(); loadPast.once ||= loadPast(); }, shaders: renderShaders, vi: renderOptions, profile: () => renderProfile(), pad: renderPad, account: renderAccount, videos: renderVideos, menu: renderMenu, trophees: renderTrophies, nouveautes: renderNews };
 $$('#padkind button').forEach((b) => (b.onclick = () => { Pad.kind = b.dataset.kind; localStorage.setItem('manette', Pad.kind); Pad.sel = null; Sons.play('clic'); renderPad(); }));
 
-async function loadImages() { const r = await dream.call('loadImages'); Loader.images(r.value || []); }
+async function loadImages() { const r = await rere.call('loadImages'); Loader.images(r.value || []); }
 async function viImage() {
-  const r = await dream.call('viImage'), v = typeof r.value === 'string' ? r.value : '', b = document.body.classList;
+  const r = await rere.call('viImage'), v = typeof r.value === 'string' ? r.value : '', b = document.body.classList;
   b.toggle('scenevi', v === 'decor'); b.toggle('affichevi', v === 'affiche');
   if (v === 'decor' && !$('#art img')) $('#art').append(el('img', { src: '../assets/chargement/couple.webp', alt: '' }));
   Scene.custom(r.value || null);
@@ -690,7 +607,7 @@ function flags() {
 }
 async function speak(k) {
   if (k === I18N.lang) return langMenu(false);
-  Sons.play('ok'); if ((await dream.call('setOption', 'lang', k)).error) return;
+  Sons.play('ok'); if ((await rere.call('setOption', 'lang', k)).error) return;
   localStorage.setItem('langue', k); document.body.classList.add('change'); setTimeout(again, 220);
 }
 function showFlag() { const b = $('#langbtn'); if (!b.firstChild) b.innerHTML = I18N.flag(I18N.lang) + `<span translate="no">${I18N.lang.toUpperCase()}</span>`; }
@@ -703,11 +620,12 @@ addEventListener('click', (e) => { if ($('#langmenu') && !$('#langmenu').contain
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#langmenu')) { e.preventDefault(); e.stopPropagation(); langMenu(false); $('#langbtn').focus(); } }, true);
 function comeBack() { try { const r = JSON.parse(sessionStorage.getItem('retour') || 'null'); sessionStorage.removeItem('retour'); if (r && r[0] !== 'home' && RENDER[r[0]]) { setPage = r[1] || 0; go(r[0]); } } catch {} }
 /** Recharge la page là où l'on était, sans l'écran d'ouverture. */
-function again() { try { sessionStorage.setItem('retour', JSON.stringify([page, setPage])); } catch {} location.hash = 'sans'; dream.call('again'); }
+function again() { try { sessionStorage.setItem('retour', JSON.stringify([page, setPage])); } catch {} location.hash = 'sans'; rere.call('again'); }
 async function load() { S = await call('state'); if (S.lang !== I18N.lang) { localStorage.setItem('langue', S.lang); return again(); } showFlag(); Scene.mode(S.engine?.running ? 'light' : S.effects); document.body.dataset.effects = S.effects; showSound(S.sound); document.body.dataset.streamer = !!S.streamer; showAccount(); RENDER[page](); }
 const trail = [];  // pages d’où l’on vient, pour le bouton Retour
 function back() { go(trail.pop() || 'home', true); }
 function go(p, returning) {
+  if (p === 'menu' && !S.menuHere) p = 'home';
   if (p === 'home') trail.length = 0; else if (!returning && p !== page && page !== 'home') trail.push(page);
   $('#back').hidden = p === 'home';
   if (page === 'videos' && p !== page) stopVideo();
@@ -719,43 +637,18 @@ function go(p, returning) {
 $('#back').onclick = () => { Sons.play('clic'); back(); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && page !== 'home' && !document.querySelector('dialog[open]') && !/^(INPUT|SELECT)$/.test(e.target.tagName)) back(); });
 addEventListener('mouseup', (e) => { if (e.button === 3 && page !== 'home' && !(page === 'pad' && Pad.kind === 'clavier')) back(); });
-async function pick(kind) {
-  const r = await call({ game: 'pickGame', fivem: 'pickFiveM', resources: 'pickResources', old: 'pickOld' }[kind]);
-  if (!r) return;
-  if (kind === 'game' && !r.ok) return toast(REASONS[r.reason], true);
-  toast('Dossier enregistré.'); await load();
-}
-async function detect() {
-  const g = await call('detectGame'); if (!g) return;
-  if (!g.length) toast('GTA V n’a pas été trouvé. Choisis son dossier.', true);
-  else toast(g.length > 1 ? `${g.length} installations trouvées.` : 'GTA V trouvé.');
-  await load();
-}
-async function install(kind, paths) {
-  for (const p of paths) {
-    toast('Installation en cours…');
-    const r = await call(kind === 'mod' ? 'installMod' : 'installVehicle', p);
-    if (!r) break;
-    toast(`Installé : ${r.join(', ')}`);
-  }
-  RENDER[page]();
-}
+async function pick() { if (!await call('pickOld')) return; toast('Dossier enregistré.'); await load(); }
 
 $$('[data-go]').forEach((b) => (b.onclick = () => go(b.dataset.go)));
 // « Mon jeu » cherche GTA 6 tout de suite s'il n'est pas encore trouvé.
 $('#monjeu').onclick = () => { go('profile'); if (!E().gameOk) hunt(); };
-$$('.games [data-game]').forEach((b) => (b.onclick = () => { game = b.dataset.game; dream.call('setTab', game); Sons.ambiance(game === 'vi' ? 'musique' : 'course'); RENDER.home(); if (game === 'vi') load(); }));
 $$('[data-win]').forEach((b) => (b.onclick = () => call(b.dataset.win)));
-$$('[data-pick]').forEach((b) => (b.onclick = () => pick(b.dataset.pick)));
 $$('[data-open]').forEach((b) => (b.onclick = () => call('open', b.dataset.open)));
-$$('[data-add]').forEach((b) => (b.onclick = async () => { const f = await call('pickPackage', b.dataset.add); if (f && f.length) install(b.dataset.add, f); }));
-$('#gfxback').onclick = async () => { if (await call('restoreGraphics')) toast('Anciens réglages remis.'); renderGraphics(); };
-$('#copy').onclick = async () => { if (await call('copyEnsure')) toast('Ligne copiée.'); };
 $('#play').onclick = async () => {
   if (game === 'vi') {
     const v = E();
     if (!v.installed && !v.source && v.gameOk) {
-      if (await ask('Il manque le moteur', 'GTA 6 est bien trouvé. Pour le lancer, il faut aussi le dossier de RéRé Engine. Il n’est pas fourni avec le launcher.', 'J’ai déjà les fichiers')) pick('old');
+      if (await ask('Il manque le moteur', 'GTA 6 est bien trouvé. Il manque le dossier « RereLab Engine », qui est dans le zip de RéRéLab.', 'J’ai déjà les fichiers')) pick();
       return;
     }
     if (!v.installed && v.source) return void installVi();
@@ -768,14 +661,15 @@ $('#play').onclick = async () => {
     if (!v.gameOk) { go('profile'); return void hunt(); }
     return playVi();
   }
-  if (!S.game.ok) return pick('game');
-  const b = $('#play'); b.disabled = true;
-  if (await call('play')) { Sons.stop(2.5); Scene.launch(); toast('FiveM se lance…'); }
-  setTimeout(() => page === 'home' && renderHome(), 4000);
 };
 const DLSS = { native: 'Native', 'ultra quality': 'Ultra qualité', quality: 'Qualité', balanced: 'Équilibré', performance: 'Performance' };
 async function playVi(clean, ready) {
   if (page !== 'home' || game !== 'vi') { game = 'vi'; go('home'); }
+  if (!clean && S.menuAsk) {
+    const yes = S.menuHere && await ask('Activer le mod menu ?', 'Il s’ouvre avec F5 en mode histoire : véhicules, armes, lieux et compteur de vitesse. Tu peux changer d’avis dans la page Mod menu.', 'Activer');
+    if (await call('setModMenu', yes)) S.menuAsk = false;
+    if (await ask('Quelle image veux-tu ?', 'Au départ, le jeu suit la Xbox Series X en 3840 × 2160. Le mode Beau et fluide se règle tout seul selon ta carte graphique et donne plus d’images par seconde. Il est conseillé si ta carte n’est pas récente. Tu peux changer à tout moment sur l’accueil.', 'Beau et fluide')) await setMood('net');
+  }
   $('#play').disabled = true;
   if (!clean && !ready && (await call('shadersDue')) && (playAfter = true) && ((await call('prepareShaders')) || (playAfter = false))) { await load(); bigShaders(); return void watchShaders(); }
     const r = await call('playVi', !!clean); if (r) { Sons.stop(2.5); if (r.loading) watchLoading(); else Scene.launch(); if (!r.loading || !r.saved) toast(r.saved ? 'Partie sauvegardée. GTA 6 se lance…' : 'GTA 6 se lance, mais la copie de ta partie a échoué.', !r.saved); if (r.lower) toast(`Le mode « ${DLSS[r.lower.from]} » dépasse la mémoire de ta carte : je lance en « ${DLSS[r.lower.to]} » pour rester fluide.`); }
@@ -807,25 +701,15 @@ $('#hpick').onclick = pickVi;
 $('#majbtn').onclick = installUpdate;
 $('#mute').onclick = () => setSound('on', !S.sound.on);
 
-let gitKind;
-$$('[data-git]').forEach((b) => (b.onclick = () => { gitKind = b.dataset.git; $('#giturl').value = ''; $('#git').returnValue = ''; $('#git').showModal(); }));
-$('#giturl').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#gitok').click(); } };
-$('#git').onclose = async () => {
-  const u = $('#giturl').value.trim(); if ($('#git').returnValue !== 'ok' || !u) return;
-  toast('Téléchargement en cours…');
-  const r = await call('installGithub', gitKind, u);
-  if (r) toast(`Installé : ${r.join(', ')}`);
-  RENDER[page]();
-};
-const dropKind = () => ({ mods: 'mod', vehicles: 'vehicle', menu: E()?.installed && 'jeu' }[page]);
+const dropKind = () => page === 'menu' && E()?.installed;
 let depth = 0;
 addEventListener('dragenter', (e) => { e.preventDefault(); if (dropKind()) { depth++; $('#drop').hidden = false; } });
 addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('#drop').hidden = true; } });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => {
   e.preventDefault(); depth = 0; $('#drop').hidden = true;
-  const files = [...e.dataTransfer.files].map((f) => dream.pathOf(f)).filter(Boolean);
-  if (dropKind() === 'jeu') addGameMods(files); else if (dropKind()) install(dropKind(), files);
+  const files = [...e.dataTransfer.files].map((f) => rere.pathOf(f)).filter(Boolean);
+  if (dropKind()) addGameMods(files);
 });
 
 /** Écran d'ouverture : le logo 3D tourne pendant que le launcher charge. Un clic ou une touche le passe. */
@@ -846,23 +730,19 @@ const Intro = (() => {
 })();
 (async () => {
   // D'abord l'écran, ensuite le reste : le décor 3D se prépare quand tout est déjà utilisable.
-  const art = viImage(); Intro.step(.25, 'Ouverture'); await load(); game = S.tab; Intro.step(.55, 'Chargement de tes réglages'); go('home'); comeBack(); await art;
+  const art = viImage(); Intro.step(.25, 'Ouverture'); await load(); Intro.step(.55, 'Chargement de tes réglages'); go('home'); if (location.hash !== '#sans' && !directPlay.on) Sons.ambiance('musique'); comeBack(); await art;
   document.documentElement.dataset.pret = Math.round(performance.now());
-  if (E().installed) dream.call('gameStatus').then((g) => { if (g.value && page === 'home' && game === 'vi') { Object.assign(E(), g.value); renderVi(); } });
+  if (E().installed) rere.call('gameStatus').then((g) => { if (g.value && page === 'home' && game === 'vi') { Object.assign(E(), g.value); renderVi(); } });
   // Le décor 3D se prépare derrière l'écran d'ouverture. Trop long : on entre quand même, il apparaîtra ensuite.
   Intro.step(.75, 'Préparation du décor'); window.__decor = 1; Scene.wake();
-  const until = performance.now() + 2500, needs = game === 'rp' && S.effects !== 'light';
+  const until = performance.now() + 2500, needs = S.viImage === '3d' && S.effects !== 'light';
   (function wait() { if (needs && !Scene.ready && !Scene.dead && performance.now() < until) return setTimeout(wait, 60); Intro.end(); })();
   loadImages(); setTimeout(startNews, 900); setTimeout(checkTrophies, 3500); setInterval(checkTrophies, 45000);
   // Après la mise à jour, un seul accord Windows suffit pour que le jeu porte aussi le nom RéRéLab.
-  if (E().oldName && !localStorage.getItem('nomjeu')) setTimeout(async () => {
-    if (document.querySelector('dialog[open]') || E().running) return; localStorage.setItem('nomjeu', '1');
-    if (await ask('Dernière étape : le nom du jeu', 'Le programme du jeu va s’appeler RereLab GTA6. Windows te demandera ton accord pour ta carte graphique. Tes shaders et tes sauvegardes restent en place.', 'Continuer')) renameGame();
-  }, 4500);
-  if (S.game.reason === 'none') { await call('detectGame'); await load(); } if (busy()) watchShaders();
+  if (busy()) watchShaders();
   // Le jeu peut s'ouvrir ou se fermer sans passer par ce bouton.
   setInterval(async () => {
     if (page !== 'home' || game !== 'vi' || document.hidden || !E().installed || E().stopping || E().installing) return;
-    const g = await dream.call('gameStatus'); if (g.value && page === 'home' && game === 'vi') { Object.assign(E(), g.value); renderVi(); }
+    const g = await rere.call('gameStatus'); if (g.value && page === 'home' && game === 'vi') { Object.assign(E(), g.value); renderVi(); }
   }, 2500);
-  setInterval(() => page === 'home' && !document.hidden && renderServer(), 60000); })();
+})();

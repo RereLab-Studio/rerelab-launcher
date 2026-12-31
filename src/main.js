@@ -8,22 +8,19 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const fsp = fs.promises;
 const os = require('os');
-const { pipeline } = require('stream/promises');
-const { Readable } = require('stream');
 const path = require('path');
 const unzip = require('extract-zip');
 const lib = require('./lib');
-const gfx = require('./graphics');
 const pcinfo = require('./pcinfo');
 const engine = require('./engine');
 const finder = require('./recherche');
 const reserve = require('./reserve');
-const skin = require('./skin');
 const players = require('./joueurs');
 const plantage = require('./plantage');
 const manette = require('./manette');
 const partie = require('./partie');
 const modmenu = require('./modmenu');
+const moteur = require('./moteur');
 const charge = require('./charge');
 let menuSince = 0;  // lancement où le menu a été activé
 const maison = require('./maison');
@@ -43,41 +40,31 @@ let win;
 // Une seule fenêtre du launcher à la fois : le verrou est pris plus bas, après le choix du dossier.
 if (!process.env.RERE_PROFIL) app.setPath('userData', maison.userData(app.getPath('appData')));
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+modmenu.keepIn(path.join(app.getPath('userData'), 'Menu garde'));
 const discordId = () => server.discordClientId || settings.discordClientId || '';
 const viImage = () => path.join(app.getPath('userData'), 'image-gta6');
-const MAX_DOWNLOAD = 2 * 2 ** 30;
 const tmpRoot = () => path.join(app.getPath('temp'), 'rerelab-launcher');
 let settings = {};
 
+// Les enregistrements se suivent : deux en même temps se voleraient le fichier .tmp.
+let saving = Promise.resolve();
 async function save(patch) {
   settings = { ...settings, ...patch };
-  await fsp.mkdir(path.dirname(settingsFile()), { recursive: true });
-  await fsp.writeFile(settingsFile() + '.tmp', JSON.stringify(settings, null, 2));
-  await fsp.rename(settingsFile() + '.tmp', settingsFile());
+  const p = saving.then(async () => {
+    await fsp.mkdir(path.dirname(settingsFile()), { recursive: true });
+    await fsp.writeFile(settingsFile() + '.tmp', JSON.stringify(settings, null, 2));
+    await fsp.rename(settingsFile() + '.tmp', settingsFile());
+  });
+  saving = p.catch(() => {});
+  return p;
 }
 
 const run = (file, args) => new Promise((ok) => {
   if (process.platform !== 'win32') return ok('');
   execFile(file, args, { windowsHide: true, timeout: 20000, maxBuffer: 4e6 }, (e, out) => ok(e ? '' : out));
 });
-async function reg(key, value) {
-  const m = (await run('reg.exe', ['query', key, '/v', value])).match(/REG_(?:EXPAND_)?SZ\s+(.+?)\r?$/m);
-  return m ? m[1].trim() : null;
-}
 
-async function detect() {
-  const R = 'HKLM\\SOFTWARE\\WOW6432Node\\Rockstar Games\\';
-  const [steamPath, ...rockstarDirs] = await Promise.all([
-    reg('HKCU\\Software\\Valve\\Steam', 'SteamPath'),
-    reg(R + 'Grand Theft Auto V', 'InstallFolder'),
-    reg(R + 'GTAV', 'InstallFolder'),
-    reg(R + 'GTA V Enhanced', 'InstallFolder'),
-  ]);
-  const drives = process.platform === 'win32' ? 'CDEFGH'.split('').map((l) => l + ':\\') : [];
-  return lib.detectGames({ steamPath, rockstarDirs, drives, epicManifests: path.join(process.env.ProgramData || '', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests') });
-}
 
-const gfxFile = () => path.join(app.getPath('appData'), 'CitizenFX', 'gta5_settings.xml');
 function displayInfo() {
   const d = screen.getDisplayMatching(win.getBounds());
   return { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor), hz: d.displayFrequency, scale: d.scaleFactor };
@@ -94,19 +81,6 @@ async function pcInfo() {
   return pcinfo.format(pcCache, displayInfo());
 }
 
-const fivem = async () => (await lib.resolveFiveM(settings.fivemDir)) || lib.resolveFiveM(path.join(process.env.LOCALAPPDATA || '', 'FiveM'));
-const needFiveM = async () => {
-  const a = await fivem();
-  if (!a) throw new lib.UserError('FiveM n’est pas installé, ou son dossier est ailleurs. Indique-le dans Réglages.');
-  return a;
-};
-const needResources = async () => {
-  const r = await lib.resolveResources(settings.resourcesDir);
-  if (!r) throw new lib.UserError('Choisis d’abord le dossier « resources » du serveur.');
-  return r;
-};
-const joinCode = () => settings.joinCode || lib.parseJoinCode(server.joinCode);
-
 // ---------- GTA 6 (RéRé Engine) ----------
 const dataBase = () => process.env.LOCALAPPDATA || app.getPath('userData');
 const engineRoot = () => maison.root(dataBase());
@@ -116,10 +90,21 @@ let preparer, gameChild, lastFailure = null, stopping = false, installing = null
 const shaders = () => (preparer ||= engine.createPreparer({ logFile: logFile('shaderLog'), onDone: () => save({ shadersReady: { at: Date.now(), key: shaderJob }, shadersFailed: null }).catch(console.error), onFail: () => save({ shadersFailed: shaderJob }).catch(console.error) }));
 let shaderJob = null;
 /** Ce qui oblige à refaire les shaders : la console, le mode, le pilote de la carte. */
-const shaderKey = async (g) => [g.launch.console, g.launch.prepareMode, (await pcInfo().catch(() => null))?.driver || ''].join('|');
+const shaderKey = async (g) => [g.launch.console, g.launch.prepareMode, ...(g.launch.gpuGuard ? ['garde'] : []), (await pcInfo().catch(() => null))?.driver || ''].join('|');
 const eng = () => settings.engine;
 const saveEngine = (patch) => save({ engine: { ...eng(), ...patch } });
-const findOld = () => engine.findSource({ configFile: path.join(app.getPath('appData'), 'app.skuza.vodka', 'launcher-config.json'), guesses: [settings.oldDir, path.join(app.getPath('downloads'), 'vodka-win64')] });
+/** Le dossier du moteur, tel qu'il est dans le zip de RéRéLab. */
+const findPack = () => moteur.find([settings.oldDir, app.getPath('downloads'), app.getPath('desktop')]);
+const today = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
+/** Les shaders ont-ils déjà été préparés en entier une fois avec ce moteur ? Le journal du jeu le dit. */
+async function prepared() {
+  if (settings.secondReady) return true;
+  // Un journal d'avant le nouveau moteur ne dit rien de ses shaders.
+  if (settings.freshEngine && !((await fsp.stat(logFile('gameLog')).catch(() => null))?.mtimeMs > settings.freshEngine)) return false;
+  const t = await fsp.readFile(logFile('gameLog'), 'utf8').catch(() => '');
+  if (!/rerelab engine build/.test(t) || !/startup queue drained/.test(t)) return false;
+  await save({ secondReady: true }); return true;
+}
 const needEngine = async () => {
   if (installing) throw new lib.UserError('L’installation est en cours.');
   if (!await engine.ready(eng())) throw new lib.UserError('Installe d’abord RéRé Engine.');
@@ -130,6 +115,7 @@ const needGame = async () => {
   if (!await engine.gameOk(g.gameDir)) throw new lib.UserError('Le jeu est introuvable. Retrouve-le dans Mon jeu.');
   return g;
 };
+const toPlay = async (g) => ({ ...g, second: await moteur.isNew(g?.dir) });
 /** Numéros des processus portant ce nom exact. */
 async function pids(name) {
   const out = await run('tasklist.exe', ['/FI', `IMAGENAME eq ${name}`, '/NH', '/FO', 'CSV']);
@@ -149,23 +135,6 @@ async function keepReserve() {
   if (reserving || repairing || installing || !await engine.ready(eng()) || await reserve.hasReserve(engineRoot()) || await gameRunning()) return;
   reserving = reserve.createReserve(engineRoot(), eng().dir).finally(() => { reserving = null; });
   await reserving;
-}
-let dressing = null;
-const otherMenu = () => path.join(engineRoot(), 'Reparation', 'autre-menu.exe');
-/** Donne le logo VI à un jeu installé avant cette version. Ne fait rien s'il l'a déjà, ou si le programme n'est pas celui attendu. */
-function addLogo() {
-  return dressing ||= (async () => {
-    const g = eng();
-    if (!g || g.logo === 5 || repairing || reserving || installing || !await engine.ready(g) || await gameRunning()) return;
-    const file = path.join(g.dir, engine.exe(eng())), now = await fsp.readFile(file), next = skin.addLogo(now);
-    if (next) {
-      // L'ancien programme est gardé : Réglages permet d'y revenir si le nouveau menu pose un problème.
-      await fsp.mkdir(path.dirname(otherMenu()), { recursive: true }); await fsp.writeFile(otherMenu(), now);
-      await fsp.writeFile(`${file}.tmp`, next, { mode: 0o755 }); await fsp.rename(`${file}.tmp`, file);
-      await reserve.updateReserve(engineRoot(), engine.exe(eng()), skin.sha(now), next);
-    }
-    await saveEngine({ logo: 5 });
-  })().catch(console.error).finally(() => { dressing = null; });
 }
 /** Note les réglages du jeu avant un changement. Une note ratée ne doit jamais empêcher de régler le jeu. */
 // ---------- Trophées du jeu ----------
@@ -218,17 +187,12 @@ function nextToast() {
 }
 /** Une seule fois : Kerosene et ViceX font la même chose que notre menu, ils passent en pause. On peut les relancer dans Mod menu. */
 let resting = null;
-const restMods = (g) => resting ||= (async () => { if (!settings.modsRested) await save({ modsRested: await modmenu.rest(g.dir) }); })().catch((e) => { resting = null; throw e; });
+const restMods = (g) => resting ||= (async () => { if (!settings.modsRested) await save({ modsRested: await modmenu.rest((await toPlay(g)).dir) }); })().catch((e) => { resting = null; throw e; });
 /** Avant chaque partie : les réglages que le jeu garde tout seul et qui gênent. */
 async function tidy(g) {
   if (settings.modMenu !== false) await restMods(g);
   const v = { first_person: settings.firstPerson ? 'on' : 'off' };
   if (!settings.keyF7) v.first_person_key = 'off';
-  // La génération d'images avait été coupée parce qu'elle ne marchait pas : elle revient une fois, sans le « frame warp » expérimental.
-  if (!settings.framesFixed && ['default', 'off', undefined].includes((await engine.readGame(g.dataDir)).frame_generation)) {
-    const x = engine.ultraExtra((await pcInfo().catch(() => null))?.gpu);
-    if (x.frame_generator === 'dlss') Object.assign(v, { frame_generation: x.frame_generation, frame_generator: 'dlss', frame_warp: 'off', reflex: x.reflex });
-  }
   // Mode streamer : le compteur F9 est dessiné par le jeu, donc filmé. Il se coupe, et revient quand on quitte ce mode.
   const live = (await modmenu.look(engineRoot())).direct === 1, now = (await engine.readGame(g.dataDir)).perf_overlay || 'default';
   if (live && !settings.overlayBefore && !['off', 'default'].includes(now)) { v.perf_overlay = 'off'; await save({ overlayBefore: now }); }
@@ -240,7 +204,7 @@ async function tidy(g) {
     if (lower) { await remember('Protection de la carte graphique'); v.upscaler_mode = lower.to; }
   }
   await engine.writeGame(g.dataDir, v);
-  if (!settings.keyF7 || !settings.framesFixed) await save({ keyF7: true, framesFixed: true });
+  if (!settings.keyF7) await save({ keyF7: true });
   return lower;
 }
 const remember = (why) => historique.keep(engineRoot(), eng(), why).catch(console.error);
@@ -258,6 +222,13 @@ const profileName = () => eng()?.profile || 'Principal';
 
 let incoming = null;
 const updateDir = () => (!app.isPackaged && process.env.RERE_DEPOT) || app.getPath('downloads');
+let getting = 0;
+const site = () => (!app.isPackaged && process.env.RERE_MAJ_SITE ? { latest: `${process.env.RERE_MAJ_SITE}/latest`, files: `${process.env.RERE_MAJ_SITE}/` } : {});
+/** La plus récente entre les Téléchargements et la version publiée. Sans Internet, on garde celle des Téléchargements. */
+async function nextVersion() {
+  const [near, far] = await Promise.all([majour.find(updateDir(), app.getVersion()), majour.online((u, o) => net.fetch(u, o), app.getVersion(), site()).catch((e) => { console.error(e); return null; })]);
+  return far && (!near || majour.newer(far.version, near.version)) ? far : near;
+}
 /** Prépare l'échange de fichier, ferme le launcher, et il se rouvre tout seul. */
 async function swapTo(r) {
   if (!app.isPackaged) throw new lib.UserError('Disponible seulement dans le launcher installé.');
@@ -272,21 +243,29 @@ let firstLook = true;
 async function engineState() {
   const g = eng(), installed = await engine.ready(g);
   return {
-    installed, repairable: !installed && !!g?.dir && await reserve.hasReserve(engineRoot()), installing, source: !installed && !!await findOld(),
-    gameOk: await engine.gameOk(gameDirVi()), gameDir: gameDirVi(), themed: g?.themed !== false, oldMenu: !!g?.oldMenu, twoMenus: installed && fs.existsSync(otherMenu()),
+    installed, repairable: !installed && !!g?.dir && await reserve.hasReserve(engineRoot()), installing, source: !installed && !!await findPack(),
+    gameOk: await engine.gameOk(gameDirVi()), gameDir: gameDirVi(),
     // Interroger Windows prend du temps : à l'ouverture, on affiche d'abord et on vérifie juste après.
     running: installed && (firstLook ? (firstLook = false, alive()) : await gameRunning()), stopping, failed: lastFailure,
-    player: installed ? await playerName(g).catch(() => null) : null, ready: settings.shadersReady || null, prepare: shaders().status(), mode: g?.launch?.prepareMode || 'full', profile: profileName(), oldName: installed && engine.exe(g) !== maison.NEW.exe,
+    player: installed ? await playerName(g).catch(() => null) : null, ready: settings.shadersReady || null, prepare: shaders().status(), mode: g?.launch?.prepareMode || 'full', profile: profileName(),
+    version: moteur.VERSION, first: installed && !await prepared(),
   };
 }
 
 // ---------- Écran de chargement ----------
+/** Les deux moteurs de la 3.8.0 n'en font plus qu'un. L'ancien est mis de côté, rien n'est effacé. */
+async function oneEngine() {
+  const g = eng(); if (!g?.dir || await moteur.isNew(g.dir) || await gameRunning()) return;
+  const next = await moteur.unify(engineRoot(), g); if (!next) return;
+  await save({ engine: next, moteur: undefined }); await moteur.retire(engineRoot(), g, next, today()).catch(console.error);
+}
 let loading = null;
 const loadDir = () => path.join(app.getPath('userData'), 'images-chargement');
 const loadFiles = async () => (await fsp.readdir(loadDir()).catch(() => [])).filter((f) => /^\d+-\d+\.(jpe?g|png|webp)$/.test(f)).sort();
 /** Le launcher passe devant, en plein écran, le temps que le jeu prépare ses shaders. */
-function startLoading() {
-  loading = { watch: charge.watch(logFile('gameLog')), full: win.isFullScreen() };
+function startLoading(first) {
+  // Le tout premier démarrage du moteur Bedrock prépare tout : il peut rester longtemps sur la même étape.
+  loading = { first, watch: charge.watch(logFile('gameLog'), first ? { stall: 10 * 60000, silence: 5 * 60000, max: 90 * 60000 } : {}), full: win.isFullScreen() };
   win.setAlwaysOnTop(true, 'screen-saver'); win.setFullScreen(true);
 }
 /** Le jeu passe devant et reçoit le clavier : sans ça, NVIDIA ne crée aucune image. RereLab-Trophees.dll lit ce signal. */
@@ -298,7 +277,7 @@ async function endLoading(fade) {
   const l = loading, s = l.watch.status(); loading = null; l.watch.stop();
   if (!win || win.isDestroyed()) return;
   try {
-    if (s.step === 'pret') save({ loadMs: s.ms }).catch(console.error);
+    if (s.step === 'pret') save({ loadMs: s.ms, ...(l.first ? { secondReady: true } : {}) }).catch(console.error);
     if (fade && alive()) for (let o = 9; o >= 0 && !win.isDestroyed(); o--) { win.setOpacity(o / 10); await new Promise((r) => setTimeout(r, 45)); }
     if (win.isDestroyed()) return;
     win.setAlwaysOnTop(false); if (!l.full) win.setFullScreen(false);
@@ -324,18 +303,13 @@ async function bringImages() {
 async function state() {
   return {
     engine: await engineState(),
-    version: app.getVersion(), streamer: await readStreaming(),
+    version: app.getVersion(), menuHere: modmenu.here(), menuAsk: settings.modMenu === undefined && !settings.launches, streamer: await readStreaming(),
     carCredit: server.carCredit,
-    game: await lib.inspectGame(settings.gameDir),
-    fivemDir: await fivem(),
-    resourcesDir: await lib.resolveResources(settings.resourcesDir),
-    joinCode: joinCode(),
     discord: server.discord,
     lang: I18N.lang,
     effects: settings.effects || 'auto',
     sound: sound(),
     account: { name: settings.account?.name || '', discord: settings.account?.discord || null },
-    tab: settings.tab === 'vi' ? 'vi' : 'rp',
     viImage: ['3d', 'custom', 'scene'].includes(settings.viImage) ? settings.viImage : 'default',
     zoom: settings.zoom || 1, atStart: app.isPackaged ? app.getLoginItemSettings().openAtLogin : null,
     closeOnPlay: settings.closeOnPlay !== false,
@@ -349,44 +323,46 @@ async function pickFolder(title, defaultPath) {
   return r.canceled ? null : r.filePaths[0];
 }
 
+let launching = false;
+async function startVi(clean) {
+  const g = await needGame();
+  await needIdle();
+  if (repairing) throw new lib.UserError('La réparation est en cours.');
+  lastFailure = null;
+  const crashFile = path.join(g.dataDir, '7952987A', 'crashes.log'), seen = (await fsp.stat(crashFile).catch(() => null))?.size || 0;
+  await oneEngine().catch(console.error);
+  // Une copie ratée ne doit pas empêcher de jouer, mais il faut le dire.
+  let saved = true;
+  try { await reserve.backup(engineRoot(), g.dataDir, (await players.read(engineRoot(), g.dataDir)).current); } catch (e) { console.error(e); saved = false; }
+  const lower = await tidy(g).catch((e) => { console.error(e); return null; });
+  // Le menu ne doit jamais empêcher de jouer.
+  const menu = settings.modMenu === false || clean || !modmenu.here() ? null : await modmenu.install(engineRoot()).catch((e) => { console.error(e); return null; });
+  menuSince = menu ? Date.now() : 0;
+  const who = (await players.read(engineRoot(), g.dataDir)).current;
+  const suivi = clean || !modmenu.here() ? null : await partie.install(engineRoot(), menu).then((dir) => ({ dir, file: partie.file(engineRoot(), who), focus: focusFile() }), (e) => { console.error(e); return null; });
+  await fsp.mkdir(app.getPath('userData'), { recursive: true });
+  const first = !await prepared();
+  const c = await engine.play({ ...await toPlay(g), trophies: suivi, launch: clean ? { ...g.launch, disableNativeMods: true } : g.launch, modMenu: menu, pad: manette.encode(settings.pad), french: (settings.lang || 'fr') === 'fr' }, logFile('gameLog')), t = Date.now();
+  gameChild = c; watchGame(who, t);
+  await save({ launches: (settings.launches || 0) + 1 }).catch(console.error);
+  if (settings.loadScreen !== false) startLoading(first);
+  c.once('exit', async (code, signal) => {
+    const asked = stopping, ms = Date.now() - t;
+    if (gameChild === c) { gameChild = null; if (loading) await endLoading(false); }
+    if (ms > 60000) await save({ longest: Math.max(settings.longest || 0, ms), days: [...new Set([...(settings.days || []), new Date(t).toLocaleDateString('fr-CA')])].slice(-60), play: temps.add(settings.play, who, t, ms), time: { ...settings.time, [who]: (settings.time?.[who] || 0) + ms } }).catch(console.error);
+    if (!asked) {
+      const tail = async (f, from) => { try { const b = await fsp.readFile(f); return b.subarray(Math.max(b.length < from ? 0 : from, b.length - 65536)).toString('utf8'); } catch { return ''; } };
+      const why = plantage.explain({ code, signal, ms, guard: !!eng()?.launch?.gpuGuard, log: await tail(logFile('gameLog'), 0), crashes: await tail(crashFile, seen) });
+      if (why) lastFailure = { ...why, at: Date.now() };
+    }
+    if (win && !win.isDestroyed() && win.isMinimized()) win.restore(); wakePage();
+  });
+  // La fenêtre se range mais reste ouverte : c'est elle qui permet d'arrêter le jeu.
+  if (!loading && settings.closeOnPlay !== false) setTimeout(() => { if (alive() && !win.isDestroyed()) win.minimize(); giveFocus(); }, 4000);
+  return { saved, loading: !!loading, lower };
+}
 const api = {
   state,
-  async detectGame() {
-    const games = await detect();
-    if (games.length && !(await lib.inspectGame(settings.gameDir)).ok) await save({ gameDir: games[0].dir });
-    return games;
-  },
-  async pickGame() {
-    const dir = await pickFolder('Choisis le dossier de GTA V', settings.gameDir);
-    if (!dir) return null;
-    const g = await lib.inspectGame(dir);
-    if (g.ok) await save({ gameDir: g.dir });
-    return g;
-  },
-  async useGame(dir) {
-    const g = await lib.inspectGame(dir);
-    if (g.ok) await save({ gameDir: g.dir });
-    return g;
-  },
-  async pickFiveM() {
-    const dir = await pickFolder('Choisis le dossier de FiveM', settings.fivemDir);
-    if (!dir) return null;
-    if (!(await lib.resolveFiveM(dir))) throw new lib.UserError('Ce dossier ne contient pas FiveM. Cherche celui qui contient « FiveM.app ».');
-    await save({ fivemDir: dir });
-    return true;
-  },
-  async pickResources() {
-    const dir = await pickFolder('Choisis le dossier « resources » du serveur', settings.resourcesDir);
-    if (!dir) return null;
-    if (!(await lib.resolveResources(dir))) throw new lib.UserError('Aucun dossier « resources » ici.');
-    await save({ resourcesDir: dir });
-    return true;
-  },
-  async setJoin(v) {
-    const c = v ? lib.parseJoinCode(v) : '';
-    if (c === null) throw new lib.UserError('Lien invalide. Il doit ressembler à cfx.re/join/abc123.');
-    await save({ joinCode: c });
-  },
   async setOption(k, v) {
     if (k === 'lang' && I18N.LIST.some((x) => x[0] === v)) {
       await save({ lang: v }); I18N.set(v);
@@ -398,7 +374,7 @@ const api = {
     else if (k === 'atStart' && typeof v === 'boolean') { app.setLoginItemSettings({ openAtLogin: v }); }
     else if (k === 'discordGame' && typeof v === 'boolean') { await save({ discordGame: v }); if (gameWatch) showGame(); }
     else if (k === 'streamer' && typeof v === 'boolean') {
-      if (await gameRunning()) throw new lib.UserError('Le jeu tourne. Change le mode streamer dans le mod menu, page Réglages.');
+      if (await gameRunning()) throw new lib.UserError(modmenu.here() ? 'Le jeu tourne. Change le mode streamer dans le mod menu, page Réglages.' : 'Le jeu tourne. Ferme-le pour changer le mode streamer.');
       await modmenu.setLook(engineRoot(), { direct: v ? 1 : 0 }); await readStreaming();
     }
     else if (k === 'gameToasts' && typeof v === 'boolean') await save({ gameToasts: v });
@@ -406,27 +382,6 @@ const api = {
     else if (k === 'shadersWhen' && ['jeu', 'avant'].includes(v)) await save({ shadersWhen: v });
     else if (k === 'loadScreen' && typeof v === 'boolean') await save({ loadScreen: v });
     else if (k === 'closeOnPlay' && typeof v === 'boolean') await save({ closeOnPlay: v });
-  },
-  async serverInfo() {
-    const c = joinCode();
-    if (!c) return { state: 'none' };
-    try {
-      const r = await net.fetch(`https://servers-frontend.fivem.net/api/servers/single/${c}`, { signal: AbortSignal.timeout(8000) });
-      if (r.status === 404) return { state: 'offline' };
-      const info = r.ok ? lib.readServerInfo(await r.json()) : null;
-      return info ? { state: 'online', ...info } : { state: 'unknown' };
-    } catch { return { state: 'unknown' }; }
-  },
-  async play() {
-    const g = await lib.inspectGame(settings.gameDir);
-    if (!g.ok) throw new lib.UserError('Choisis d’abord le dossier de GTA V.');
-    if (!app.getApplicationNameForProtocol('fivem://')) throw new lib.UserError('FiveM n’est pas installé. Télécharge-le sur fivem.net, puis réessaie.');
-    const f = await fivem();
-    if (f && g.edition === 'legacy') await lib.setFiveMGamePath(f, g.dir);
-    const c = joinCode();
-    await shell.openExternal(c ? `fivem://connect/cfx.re/join/${c}` : 'fivem://');
-    if (settings.closeOnPlay !== false) setTimeout(() => app.quit(), 4000);
-    return true;
   },
   async installEngine() {
     if (installing) return;
@@ -437,59 +392,48 @@ const api = {
       installing = { done: 0, total: 0 };
       try {
         const r = await reserve.repair(engineRoot(), eng().dir, (done, total) => { installing = { done, total }; }, true);
-        if (!r.lost) return { themed: eng().themed };
+        if (!r.lost) return true;
       } finally { installing = null; }
     }
     if (await engine.ready(eng())) await needIdle();
     installing = { done: 0, total: 0 };
     try {
-      const src = await findOld();
-      if (!src) throw new lib.UserError('Les fichiers du jeu sont introuvables. Choisis leur dossier.');
-      if ((await pids('vodka.exe')).length) throw new lib.UserError('Le jeu tourne avec l’ancien launcher. Ferme-le, puis réessaie.');
-      if (settings.viGameDir && !await engine.gameOk(src.gameDir)) src.gameDir = settings.viGameDir;
-      const r = await engine.install(src, engineRoot(), (done, total) => { installing = { done, total }; });
-      await save({ engine: r });
-      await fsp.rm(path.join(engineRoot(), 'Reparation'), { recursive: true, force: true });
+      const src = await findPack(), root = engineRoot(), old = eng();
+      if (!src) throw new lib.UserError('Le moteur est introuvable. Choisis le dossier « RereLab Engine » du zip RéRéLab.');
+      const was = await moteur.isNew(old?.dir), at = today(), dir = await moteur.install(src, root, at, (done, total) => { installing = { done, total }; });
+      const next = { dataDir: path.join(root, 'Profil'), cacheDir: path.join(root, 'Cache'), gameDir: settings.viGameDir || null, bindings: null, launch: engine.freshLaunch(), profiles: {}, profile: 'Principal', ...old, dir, themed: true, logo: 5, exe: maison.NEW.exe };
+      // Les shaders de l'ancien moteur ne servent pas au nouveau.
+      if (old?.dir && !was) next.cacheDir = path.join(root, 'Cache 2');
+      for (const d of [next.dataDir, next.cacheDir]) await fsp.mkdir(d, { recursive: true });
+      await save({ engine: next, secondReady: false, shadersReady: null, freshEngine: Date.now() });
+      await moteur.aside(root, [path.join(root, 'Reparation')], at).catch(console.error);
       setTimeout(() => keepReserve().catch(console.error), 1000);
-      return { themed: r.themed };
+      return true;
     } finally { installing = null; }
   },
   installProgress: async () => installing,
   /** Active le profil de la carte NVIDIA pour le nouveau nom du programme. Windows demande l'accord. */
   async nvidiaProfile(name) {
-    const g = await needEngine(), exe = path.join(g.dir, name === maison.NEW.exe ? name : engine.exe(g));
+    const g = await needEngine(), exe = path.join(g.dir, engine.exe(g));
     const ok = await new Promise((r) => execFile(exe, ['nvprofile'], { cwd: g.dir, windowsHide: true, timeout: 30000 }, (e) => r(!e)));
     if (ok || process.platform !== 'win32') return ok;
     const ps = 'try { $p = Start-Process -FilePath $env:RERE_EXE -ArgumentList nvprofile -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode } catch { exit 1 }';
     return new Promise((r) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 120000, env: { ...process.env, RERE_EXE: exe } }, (e) => r(!e)));
   },
-  /** Donne au jeu son nouveau nom de fichier. L'ancien reste en place tant que la carte graphique n'a pas accepté le nouveau. */
-  async renameGame() {
-    const g = await needEngine(); await needIdle();
-    if (engine.exe(g) === maison.NEW.exe) return true;
-    if (dressing) await dressing;
-    const from = path.join(g.dir, maison.OLD.exe), to = path.join(g.dir, maison.NEW.exe);
-    await fsp.copyFile(from, `${to}.tmp`); await fsp.rename(`${to}.tmp`, to);
-    if (await isNvidia() && !await api.nvidiaProfile(maison.NEW.exe)) { await fsp.unlink(to).catch(() => {}); throw new lib.UserError('Windows n’a pas donné son accord. Le jeu garde son ancien nom de fichier, et tout marche comme avant.'); }
-    await saveEngine({ exe: maison.NEW.exe });
-    await reserve.renameInReserve(engineRoot(), maison.OLD.exe, maison.NEW.exe).catch(console.error);
-    await fsp.unlink(from).catch(console.error);
-    return true;
-  },
   async pickOld() {
-    const dir = await pickFolder('Choisis le dossier de ton ancien launcher GTA 6', settings.oldDir || app.getPath('downloads'));
+    const dir = await pickFolder('Choisis le dossier « RereLab Engine » du zip RéRéLab', settings.oldDir || app.getPath('downloads'));
     if (!dir) return null;
-    const d = await engine.resolveSource(dir);
-    if (!d) throw new lib.UserError('Ce dossier ne contient pas les fichiers attendus. Choisis celui où tu as extrait ton ancien launcher.');
+    const d = await moteur.find([dir]);
+    if (!d) throw new lib.UserError('Ce dossier ne contient pas RéRé Engine. Choisis le dossier « RereLab Engine » du zip.');
     await save({ oldDir: d });
     return true;
   },
   /** Lance la recherche de GTA 6 sur tous les disques. */
   async searchGame() {
     if (hunt?.status.state === 'running') return;
-    const old = await findOld(), drives = [];
+    const drives = [];
     if (process.platform === 'win32') { for (const l of 'CDEFGHIJKLMNOPQRSTUVWXYZ') if (await fsp.stat(`${l}:\\`).then(() => true, () => false)) drives.push(`${l}:\\`); } else drives.push(app.getPath('home'));
-    hunt = finder.search({ first: [gameDirVi(), old?.gameDir], roots: [...drives.map((d) => path.join(d, 'Games')), app.getPath('downloads'), app.getPath('desktop'), ...drives] });
+    hunt = finder.search({ first: [gameDirVi()], roots: [...drives.map((d) => path.join(d, 'Games')), app.getPath('downloads'), app.getPath('desktop'), ...drives] });
     hunt.done.then(async (s) => {
       // Garde le dossier actuel s'il est bon, sinon prend le meilleur trouvé.
       const now = await finder.check(gameDirVi()), best = now.found ? now : [...s.games].sort((a, b) => a.renamed - b.renamed || b.data - a.data || b.size - a.size)[0];
@@ -511,7 +455,7 @@ const api = {
     const r = await dialog.showOpenDialog(win, { title: 'Choisis le fichier qui lance GTA 6', defaultPath: gameDirVi() || undefined, properties: ['openFile'], filters: [{ name: 'Fichier de GTA 6', extensions: ['exe'] }] });
     return r.canceled ? null : api.useGameVi(r.filePaths[0]);
   },
-  async prepareShaders() { const g = await needGame(); await needIdle(); await fsp.mkdir(app.getPath('userData'), { recursive: true }); shaderJob = await shaderKey(g); await shaders().start(g); },
+  async prepareShaders() { const g = await needGame(); await needIdle(); await fsp.mkdir(app.getPath('userData'), { recursive: true }); shaderJob = await shaderKey(g); await shaders().start(await toPlay(g)); },
   /** Faut-il préparer les shaders avant de jouer ? Seulement si le joueur l'a choisi, et une fois par pilote et par réglage. */
   async shadersDue() {
     if (settings.shadersWhen !== 'avant') return false;
@@ -521,7 +465,7 @@ const api = {
   stopShaders: async () => shaders().stop(),
   shaderProgress: async () => shaders().status(),
   /** L'écran de chargement : où en est le jeu, puis le laisser apparaître. */
-  loadStatus: async () => (loading ? { ...loading.watch.status(), last: settings.loadMs || 0 } : null),
+  loadStatus: async () => (loading ? { ...loading.watch.status(), first: !!loading.first, last: loading.first ? 0 : settings.loadMs || 0 } : null),
   loadEnd: async () => endLoading(true),
   loadImages: async () => { await bringImages().catch(console.error); const d = loadDir(), out = []; for (const f of await loadFiles()) { const b = await fsp.readFile(path.join(d, f)).catch(() => null); if (b) out.push(b); } return out; },
   async addLoadImages() {
@@ -539,41 +483,11 @@ const api = {
   },
   clearLoadImages: async () => { for (const f of await loadFiles()) await fsp.unlink(path.join(loadDir(), f)); },
   gameStatus: async () => ({ running: await gameRunning(), stopping, failed: lastFailure }),
+  // Un double clic ne doit pas lancer le jeu deux fois.
   async playVi(clean) {
-    const g = await needGame();
-    await needIdle();
-    if (repairing) throw new lib.UserError('La réparation est en cours.');
-    lastFailure = null;
-    const crashFile = path.join(g.dataDir, '7952987A', 'crashes.log'), seen = (await fsp.stat(crashFile).catch(() => null))?.size || 0;
-    await addLogo();
-    // Une copie ratée ne doit pas empêcher de jouer, mais il faut le dire.
-    let saved = true;
-    try { await reserve.backup(engineRoot(), g.dataDir, (await players.read(engineRoot(), g.dataDir)).current); } catch (e) { console.error(e); saved = false; }
-    const lower = await tidy(g).catch((e) => { console.error(e); return null; });
-    // Le menu ne doit jamais empêcher de jouer.
-    const menu = settings.modMenu === false || clean ? null : await modmenu.install(engineRoot()).catch((e) => { console.error(e); return null; });
-    menuSince = menu ? Date.now() : 0;
-    const who = (await players.read(engineRoot(), g.dataDir)).current;
-    const suivi = clean ? null : await partie.install(engineRoot(), menu).then((dir) => ({ dir, file: partie.file(engineRoot(), who), focus: focusFile() }), (e) => { console.error(e); return null; });
-    await fsp.mkdir(app.getPath('userData'), { recursive: true });
-    const c = await engine.play({ ...g, trophies: suivi, launch: clean ? { ...g.launch, disableNativeMods: true } : g.launch, modMenu: menu, pad: manette.encode(settings.pad) }, logFile('gameLog')), t = Date.now();
-    gameChild = c; watchGame(who, t);
-    await save({ launches: (settings.launches || 0) + 1 }).catch(console.error);
-    if (settings.loadScreen !== false) startLoading();
-    c.once('exit', async (code, signal) => {
-      const asked = stopping, ms = Date.now() - t;
-      if (gameChild === c) { gameChild = null; if (loading) await endLoading(false); }
-      if (ms > 60000) await save({ longest: Math.max(settings.longest || 0, ms), days: [...new Set([...(settings.days || []), new Date(t).toLocaleDateString('fr-CA')])].slice(-60), play: temps.add(settings.play, who, t, ms), time: { ...settings.time, [who]: (settings.time?.[who] || 0) + ms } }).catch(console.error);
-      if (!asked) {
-        const tail = async (f, from) => { try { const b = await fsp.readFile(f); return b.subarray(Math.max(b.length < from ? 0 : from, b.length - 65536)).toString('utf8'); } catch { return ''; } };
-        const why = plantage.explain({ code, signal, ms, log: await tail(logFile('gameLog'), 0), crashes: await tail(crashFile, seen) });
-        if (why) lastFailure = { ...why, at: Date.now() };
-      }
-      if (win && !win.isDestroyed() && win.isMinimized()) win.restore(); wakePage();
-    });
-    // La fenêtre se range mais reste ouverte : c'est elle qui permet d'arrêter le jeu.
-    if (!loading && settings.closeOnPlay !== false) setTimeout(() => { if (alive() && !win.isDestroyed()) win.minimize(); giveFocus(); }, 4000);
-    return { saved, loading: !!loading, lower };
+    if (launching) throw new lib.UserError('GTA 6 est déjà en train de se lancer.');
+    launching = true;
+    try { return await startVi(clean); } finally { launching = false; }
   },
   async stopVi() {
     if (stopping || shaders().running()) return;
@@ -612,9 +526,16 @@ const api = {
     if (k === 'first_person') await save({ firstPerson: v === 'on' });
   },
   async setConsole(id) {
-    const g = await needEngine();
+    await needEngine();
     if (!engine.CONSOLES.some((c) => c[0] === id)) return;
     await needIdle();
+    if (settings.fairBefore) {
+      const b = settings.fairBefore;
+      await saveEngine({ launch: { ...eng().launch, resolution: b.resolution || 'default' } });
+      if (b.neural) await engine.neural(eng().dataDir, b.neural);
+      await save({ ...('modMenu' in b ? { modMenu: b.modMenu } : {}), fairBefore: null });
+    }
+    const g = eng();
     await remember('Version console');
     const c = engine.consoleChange(id, g.launch, await engine.readGame(g.dataDir), g.beforePro, await isNvidia());
     await engine.writeGame(g.dataDir, c.game);
@@ -633,7 +554,7 @@ const api = {
   /** Les trois ambiances de l'accueil, et celle qui est en place. */
   async moods() {
     const g = await needEngine(), a = await advice(), list = engine.moods(a), game = await engine.readGame(g.dataDir), area = await gameScreen(), con = engine.currentConsole(g.launch, game), pre = engine.currentPreset(game);
-    return { list: list.map(({ id, name }) => ({ id, name })), current: list.find((m) => m.console === con && (m.id === 'calme' ? engine.fits(engine.calmPreset(area), game) && engine.fits(engine.ultraExtra(a?.gpu), game) : m.preset === pre))?.id || null, console: con };
+    return { list: list.map(({ id, name }) => ({ id, name })), current: settings.fairBefore ? (settings.fairBefore.id !== 'net' ? 'juste' : ((k) => engine.fits(k.game, game) && g.launch.resolution === k.resolution)(engine.smooth(a || undefined)) ? 'net' : null) : list.find((m) => m.preset && m.console === con && (m.id === 'calme' ? engine.fits(engine.calmPreset(area), game) && engine.fits(engine.ultraExtra(a?.gpu), game) : m.preset === pre))?.id || null, console: con };
   },
   async setMood(id) {
     await needEngine(); await needIdle();
@@ -641,18 +562,37 @@ const api = {
     if (!m) return;
     await remember(`Mode ${m.name}`);
     await mark('mood');
+    if (id === 'juste') {
+      if (settings.fairBefore?.id === 'net') await api.setConsole(m.console);
+      // Test équitable : les réglages de la Series X, en 3840 × 2160, sans rien d'ajouté. Ce qui change en plus des réglages du jeu revient en choisissant un autre mode.
+      const g = eng();
+      if (!settings.fairBefore) await save({ fairBefore: { id: 'juste', resolution: g.launch.resolution, modMenu: settings.modMenu !== false }, ultraBefore: null });
+      await engine.fair(g.dataDir);
+      await saveEngine({ launch: { ...g.launch, console: 'series-x', resolution: '3840x2160', gpuGuard: false, easeTextures: false }, beforePro: null }); await save({ modMenu: false });
+      return true;
+    }
     await api.setConsole(m.console);
+    // Les modes de confort ménagent les petites cartes. Le réglage de départ et le Test équitable ne touchent à rien.
+    await saveEngine({ launch: { ...eng().launch, easeTextures: true } });
     // En quittant Ultra fluide, les réglages d'images d'avant reviennent, sauf ceux changés entre-temps.
-    const extra = engine.ultraExtra(a?.gpu), was = settings.ultraBefore, game = await engine.readGame(eng().dataDir), keys = Object.keys(extra);
+    const soft = engine.smooth(a || undefined), extra = engine.ultraExtra(a?.gpu), was = settings.ultraBefore, game = await engine.readGame(eng().dataDir), keys = Object.keys(extra);
     let more = {};
     if (id === 'ultra' || id === 'calme') { more = extra; if (!was) await save({ ultraBefore: Object.fromEntries(keys.map((k) => [k, game[k] ?? 'default'])) }); }
     else if (was) { more = Object.fromEntries(keys.filter((k) => game[k] === extra[k]).map((k) => [k, was[k] ?? 'default'])); await save({ ultraBefore: null }); }
-    await engine.writeGame(eng().dataDir, { ...(id === 'calme' ? engine.calmPreset(await gameScreen()) : engine.PRESETS.find((p) => p[0] === m.preset)[3]), ...(a ? { upscaler: a.upscaler } : {}), ...more });
+    await engine.writeGame(eng().dataDir, { ...(id === 'net' ? soft.game : id === 'calme' ? engine.calmPreset(await gameScreen()) : engine.PRESETS.find((p) => p[0] === m.preset)[3]), ...(a ? { upscaler: a.upscaler } : {}), ...more });
+    if (id === 'net') {
+      const was = eng().launch.resolution, neural = await engine.neural(eng().dataDir, 'off');
+      await save({ fairBefore: { id: 'net', resolution: was, ...(neural && neural !== 'off' ? { neural } : {}) } });
+      await saveEngine({ launch: { ...eng().launch, resolution: soft.resolution } });
+      return { gpu: a?.gpu || '', size: soft.resolution.replace('x', ' × ') };
+    }
     return true;
   },
+  /** Après un décrochage de la carte : les calculs les plus risqués sont limités. Se coupe dans les options du jeu. */
+  async protectCard() { await needEngine(); await needIdle(); await remember('Protection de la carte'); await saveEngine({ launch: { ...eng().launch, gpuGuard: true } }); return true; },
   /** Ouvre la page ou le réglage Windows qui corrige un plantage. */
   // ----- Manette et profil
-  pad: async () => ({ parts: manette.PARTS, config: manette.clean(settings.pad), original: manette.DEFAULT, ready: !!eng()?.dir && eng().logo >= 3, running: await gameRunning() }),
+  pad: async () => ({ parts: manette.PARTS, config: manette.clean(settings.pad), original: manette.DEFAULT, ready: !!eng()?.dir && !!eng()?.dir, running: await gameRunning() }),
   async setPad(raw) { const pad = manette.clean(raw); await save({ pad }); await mark('pad'); return pad; },
   async account() {
     const a = settings.account || {}, g = eng();
@@ -668,7 +608,7 @@ const api = {
     await save({ discordClientId: n }); if (gameWatch) showGame(); return true;
   },
   async discordLogin() {
-    const local = !app.isPackaged && process.env.DREAM_TEST_DISCORD, sites = local ? { site: local, cdn: local } : {};
+    const local = !app.isPackaged && process.env.RERE_TEST_DISCORD, sites = local ? { site: local, cdn: local } : {};
     const me = await discord.login({ clientId: discordId(), open: (u) => (local ? net.fetch(u).then(() => {}) : shell.openExternal(u)), fetch: (u, o) => net.fetch(u, o), ...sites });
     await save({ account: { ...settings.account, discord: me } }); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); }
     return true;
@@ -691,8 +631,19 @@ const api = {
   },
   async newsSeen() { if (settings.newsSeen !== app.getVersion()) await save({ newsSeen: app.getVersion() }); },
   /** Le nouveau dossier déposé dans les Téléchargements, s'il y en a un. */
-  async lookUpdate() { const r = await majour.find(updateDir(), app.getVersion()); return r && { version: r.version, size: r.size, news: r.news }; },
-  async installUpdate() { const r = await majour.find(updateDir(), app.getVersion()); if (!r) throw new lib.UserError('La nouvelle version n’est plus dans tes Téléchargements, ou sa copie n’est pas finie.'); return swapTo(r); },
+  async lookUpdate() { const r = await nextVersion(); return r && { version: r.version, size: r.size, news: r.news, online: !!r.online }; },
+  updateProgress: () => getting,
+  async installUpdate() { 
+    if (eng()?.dir) await needIdle();
+    const r = await nextVersion(); if (!r) throw new lib.UserError('La nouvelle version n’est plus disponible. Vérifie ta connexion à Internet.');
+    if (!r.online) return swapTo(r);
+    if (getting) throw new lib.UserError('Le téléchargement est déjà en cours.');
+    try {
+      getting = .01; const got = await majour.download((u, o) => net.fetch(u, o), r, tmpRoot(), (p) => { getting = Math.max(.01, p); });
+      await modmenu.keep(); return await swapTo(got);
+    } catch (e) { if (e instanceof lib.UserError) throw e; console.error(e); throw new lib.UserError('Le téléchargement a raté. Rien n’a changé. Réessaie dans un moment.'); }
+    finally { getting = 0; }
+  },
   async goBack() { const r = app.isPackaged && await majour.previous(process.resourcesPath, app.getVersion()); if (!r) throw new lib.UserError('Aucune version d’avant n’est gardée.'); return swapTo(r); },
   async exportSettings(style) {
     const g = eng(), ok = !!g?.dir && await engine.ready(g);
@@ -730,26 +681,26 @@ const api = {
   async modMenu() {
     const g = eng(), on = settings.modMenu !== false, running = await gameRunning(), ok = !!g?.dir && await engine.ready(g);
     if (ok && on && !running) await restMods(g).catch(console.error);
-    return { on, look: await modmenu.look(engineRoot()), rested: settings.modsRested || [], key: await modmenu.key(engineRoot()), others: ok ? await modmenu.others(g.dir) : [], alone: !!g?.launch?.disableNativeMods, installed: ok, running,
+    return { on, look: await modmenu.look(engineRoot()), rested: settings.modsRested || [], key: await modmenu.key(engineRoot()), others: ok ? await modmenu.others((await toPlay(g)).dir) : [], alone: !!g?.launch?.disableNativeMods, installed: ok, running,
       live: running && menuSince ? await modmenu.status(engineRoot(), menuSince) : null };
   },
   async setMenuLook(v) { await needStopped(); await modmenu.setLook(engineRoot(), v); return true; },
   async setModMenu(on) { await save({ modMenu: !!on }); return true; },
-  async toggleGameMod(file, on) { const g = await needEngine(); await needStopped(); return modmenu.toggle(g.dir, String(file), !!on); },
+  async toggleGameMod(file, on) { const g = await needEngine(); await needStopped(); return modmenu.toggle((await toPlay(g)).dir, String(file), !!on); },
   async pickGameMods() {
     const r = await dialog.showOpenDialog(win, { title: 'Choisis tes mods pour GTA 6', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Mods de GTA 6', extensions: ['zip', 'dll', 'asi'] }] });
     return r.filePaths;
   },
-  async addGameMod(p) { const g = await needEngine(); await needStopped(); return modmenu.add(g.dir, String(p), tmpRoot(), unzip); },
+  async addGameMod(p) { const g = await needEngine(); await needStopped(); return modmenu.add((await toPlay(g)).dir, String(p), tmpRoot(), unzip); },
   /** Taille des shaders gardés, que le jeu sait refaire tout seul. */
   async cacheSize() {
-    const g = eng(); if (!g?.cacheDir) return null;
+    if (!eng()?.cacheDir) return null; const g = await toPlay(eng());
     let n = 0; for (const d of CACHES) for (const f of await lib.walk(path.join(g.cacheDir, d)).catch(() => [])) n += f.size;
     return n;
   },
   /** Envoie les shaders gardés dans la corbeille : rien n'est perdu pour de bon. */
   async clearCache() {
-    const g = await needEngine(); await needIdle(); const root = path.resolve(engineRoot()), dir = path.resolve(g.cacheDir);
+    const g = await toPlay(await needEngine()); await needIdle(); const root = path.resolve(engineRoot()), dir = path.resolve(g.cacheDir);
     if (!dir.startsWith(root + path.sep)) throw new lib.UserError('Ce dossier n’appartient pas au launcher. Je n’y touche pas.');
     for (const d of CACHES) { const p = path.join(dir, d); if (await fsp.stat(p).then(() => true, () => false)) await shell.trashItem(p); }
     await save({ shadersReady: null, shadersFailed: null }); return true;
@@ -786,7 +737,7 @@ const api = {
     for (const k of Object.keys(logs)) await tail(logs[k], logFile(k));
     if (g?.dataDir) { await tail('plantages.log', path.join(g.dataDir, '7952987A', 'crashes.log')); await tail('reglages-du-jeu.ini', path.join(g.dataDir, '7952987A', 'settings.ini')); }
     await tail('mod-menu.log', path.join(engineRoot(), 'Mod Menu', 'menu.log'));
-    const mods = g?.dir ? await modmenu.others(g.dir) : [];
+    const mods = g?.dir ? await modmenu.others((await toPlay(g)).dir) : [];
     files.unshift(['resume.txt', rapport.hide([`RéRéLab Launcher ${app.getVersion()}`, new Date().toLocaleString('fr-FR'), '', ...p.sections.map((s) => `${s.title} : ${s.name}`), '', `Mod menu : ${settings.modMenu === false ? 'coupé' : 'activé'}`, `Autres mods : ${mods.map((m) => `${m.name}${m.on ? '' : ' (en pause)'}`).join(', ') || 'aucun'}`, `Dernier plantage : ${lastFailure ? `${lastFailure.title} ${lastFailure.code || ''}` : 'aucun'}`, `Options de lancement : ${JSON.stringify(g?.launch || {})}`].join('\r\n'), who)]);
     const d = new Date(), n = (x) => String(x).padStart(2, '0'), to = path.join(app.getPath('desktop'), `Rapport RereLab ${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())} ${n(d.getHours())}h${n(d.getMinutes())}.zip`);
     await fsp.writeFile(to, rapport.zip(files)); shell.showItemInFolder(to); return path.basename(to);
@@ -851,7 +802,7 @@ const api = {
       if (reserving) { repairing.step = 'copy'; await reserving; }
       const root = engineRoot(), bar = (step) => (done, total) => { repairing = { step, done, total }; };
       if (!await reserve.hasReserve(root)) {
-        const src = await findOld();
+        const src = await findPack();
         // Sans copie, on réinstalle depuis l'ancien dossier s'il existe encore.
         if (!src) throw new lib.UserError('Il n’y a pas encore de copie de réparation, et les fichiers d’origine ont disparu.');
         repairing = null; await api.installEngine(); return { checked: 0, fixed: 0, lost: 0, reinstalled: true };
@@ -859,7 +810,6 @@ const api = {
       return await reserve.repair(root, g.dir, bar('check'));
     } finally { repairing = null; }
   },
-  async setTab(t) { await save({ tab: t === 'vi' ? 'vi' : 'rp' }); return true; },
   repairProgress: async () => repairing,
   async setSound(k, v) {
     if ((k === 'on' && typeof v === 'boolean') || (k === 'volume' && Number.isFinite(v) && v >= 0 && v <= 1) || (k === 'start' && Number.isFinite(v) && v >= 0 && v < 36000)) await save({ sound: { ...sound(), [k]: v } });
@@ -894,38 +844,6 @@ const api = {
     await saveEngine({ launch: engine.cleanLaunch(next.launch), profiles: all, profile: name, beforePro: null });
     return true;
   },
-  mods: async () => { const f = await fivem(); return f ? lib.listMods(f) : null; },
-  installMod: async (p) => lib.installMod(await needFiveM(), p, tmpRoot(), unzip),
-  toggleMod: async (n, on) => lib.toggleMod(await needFiveM(), n, on),
-  removeMod: async (n) => shell.trashItem(await lib.modPath(await needFiveM(), n)),
-  vehicles: async () => { const r = await lib.resolveResources(settings.resourcesDir); if (r) await lib.adoptGroup(r); return r ? lib.listVehicles(r) : null; },
-  installVehicle: async (p) => lib.installVehicle(await needResources(), p, tmpRoot(), unzip),
-  removeVehicle: async (n) => shell.trashItem(await lib.vehiclePath(await needResources(), n)),
-  toggleVehicle: async (n, on) => lib.toggleVehicle(await needResources(), n, on),
-  async installGithub(kind, url) {
-    const target = kind === 'mod' ? await needFiveM() : await needResources();
-    const g = lib.parseGithub(url);
-    if (!g) throw new lib.UserError('Lien invalide. Il doit ressembler à github.com/auteur/projet.');
-    let dir;
-    try {
-      const rel = await net.fetch(`https://api.github.com/repos/${g.owner}/${g.repo}/releases/latest`, { signal: AbortSignal.timeout(15000) });
-      const a = lib.pickGithubAsset(g, rel.ok ? await rel.json() : null, kind);
-      const r = await net.fetch(a.url, { signal: AbortSignal.timeout(15 * 60000) });
-      if (r.status === 404) throw new lib.UserError('Projet introuvable ou privé sur GitHub.');
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      await fsp.mkdir(tmpRoot(), { recursive: true });
-      dir = await fsp.mkdtemp(path.join(tmpRoot(), 'github-'));
-      const file = path.join(dir, a.file);
-      let total = 0;
-      await pipeline(Readable.fromWeb(r.body), async function* (src) {
-        for await (const c of src) { if ((total += c.length) > MAX_DOWNLOAD) throw new lib.UserError('Ce projet dépasse 2 Go.'); yield c; }
-      }, fs.createWriteStream(file));
-      return kind === 'mod' ? await lib.installMod(target, file, tmpRoot(), unzip) : await lib.installVehicle(target, file, tmpRoot(), unzip, g.repo);
-    } catch (e) {
-      if (e instanceof lib.UserError || e.code) throw e;
-      console.error(e); throw new lib.UserError('Téléchargement impossible. Vérifie ta connexion, puis réessaie.');
-    } finally { if (dir) await fsp.rm(dir, { recursive: true, force: true }); }
-  },
   async pickViImage() {
     const r = await dialog.showOpenDialog(win, { title: 'Choisis une image', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp'] }] });
     if (r.canceled) return null;
@@ -934,51 +852,22 @@ const api = {
   },
   viImage: async () => (settings.viImage === '3d' ? null : settings.viImage === 'scene' ? 'decor' : settings.viImage === 'custom' ? fsp.readFile(viImage()).catch(() => 'affiche') : 'affiche'),
   setViImage: async (v) => { if (['default', '3d', 'scene'].includes(v)) await save({ viImage: v }); },
-  async pickPackage(kind) {
-    const r = await dialog.showOpenDialog(win, {
-      title: kind === 'mod' ? 'Choisis un mod' : 'Choisis un véhicule', properties: ['openFile', 'multiSelections'],
-      filters: [{ name: kind === 'mod' ? 'Mods FiveM' : 'Packs de véhicule', extensions: kind === 'mod' ? ['zip', 'rpf'] : ['zip'] }],
-    });
-    return r.filePaths;
-  },
-  copyEnsure: async () => clipboard.writeText(`ensure ${lib.GROUP}`),
   async pc() {
     const p = await pcInfo();
-    const g = await lib.inspectGame(settings.gameDir);
     let freeGb = null;
-    try { const st = await fsp.statfs((await fivem()) || app.getPath('home')); freeGb = (st.bavail * st.bsize) / 2 ** 30; } catch {}
+    try { const st = await fsp.statfs(settings.engine?.cacheDir || app.getPath('home')); freeGb = (st.bavail * st.bsize) / 2 ** 30; } catch {}
     const ramGb = p.ramGb || os.totalmem() / 2 ** 30;
-    return { sections: p.sections, edition: g.ok ? g.name : null, grade: lib.gradePc({ ramGb, freeGb, windowsBuild: p.build, vramGb: p.vramGb }, g.edition) };
+    return { sections: p.sections, grade: lib.gradePc({ ramGb, freeGb, windowsBuild: p.build, vramGb: p.vramGb }) };
   },
-  async graphics() {
-    const p = await pcInfo(), d = displayInfo();
-    const cur = await gfx.read(gfxFile());
-    return { ...cur, missing: !cur, gpu: p.gpu, recommended: gfx.recommend({ gpu: p.gpu, vramGb: p.vramGb, ...d }), presets: gfx.PRESETS,
-      options: gfx.OPTIONS.filter((o) => cur && o[0] in cur.values).map(([id, name, choices, , , , , cost]) => ({ id, name, choices, cost })) };
-  },
-  /** Passe du nouveau menu F9 et F10 à l'ancien, et inversement : les deux programmes échangent leur place. */
-  async swapMenu() {
-    await dressing; const g = await needEngine(); if (await gameRunning()) throw new lib.UserError('Ferme d’abord le jeu.');
-    const file = path.join(g.dir, engine.exe(eng())), now = await fsp.readFile(file), other = await fsp.readFile(otherMenu()).catch(() => null);
-    if (!other) throw new lib.UserError('L’autre menu n’est pas sur ce PC.');
-    await fsp.writeFile(`${file}.tmp`, other, { mode: 0o755 }); await fsp.writeFile(`${otherMenu()}.tmp`, now);
-    await fsp.rename(`${file}.tmp`, file); await fsp.rename(`${otherMenu()}.tmp`, otherMenu());
-    await reserve.updateReserve(engineRoot(), engine.exe(eng()), skin.sha(now), other); await saveEngine({ oldMenu: !g.oldMenu }); return true;
-  },
-  setPreset: async (id) => gfx.write(gfxFile(), gfx.presetValues(id)),
-  setGraphic: async (id, v) => gfx.write(gfxFile(), { [id]: v }),
-  restoreGraphics: async () => gfx.restore(gfxFile()),
   async open(what) {
-    const urls = { fivem: 'https://fivem.net/', discordDev: 'https://discord.com/developers/applications', discord: server.discord };
+    const urls = { discordDev: 'https://discord.com/developers/applications', discord: server.discord };
     // L'application Discord s'ouvre directement sur l'invitation si elle est installée, sinon le navigateur.
     if (what === 'discord') await mark('discord');
     const invite = what === 'discord' && /^https:\/\/discord\.gg\/([\w-]+)$/.exec(server.discord)?.[1];
     if (invite && app.getApplicationNameForProtocol('discord://') && await shell.openExternal(`discord://-/invite/${invite}`).then(() => true, () => false)) return;
     if (/^https:\/\//.test(urls[what] || '')) await shell.openExternal(urls[what]);
-    if (what === 'mods') { const d = path.join(await needFiveM(), 'mods'); await fsp.mkdir(d, { recursive: true }); await shell.openPath(d); }
     if (Object.hasOwn(logs, what)) await shell.openPath(logFile(what));
-    if (what === 'engine') await shell.openPath((await needEngine()).dir);
-    if (what === 'game' && settings.gameDir) await shell.openPath(settings.gameDir);
+    if (what === 'engine') await shell.openPath((await toPlay(await needEngine())).dir);
   },
   async videoTitle(id) {
     if (!VIDEO.test(id)) throw new lib.UserError('Ce n’est pas un lien de vidéo YouTube.');
@@ -1048,10 +937,11 @@ async function fixShortcuts() {
     if (!/\.lnk$/i.test(f)) continue;
     const l = path.join(d, f); let s; try { s = shell.readShortcutLink(l); } catch { continue; }
     const t = path.resolve(s.target || '.').toLowerCase();
-    if (t !== old.toLowerCase() && t !== now.toLowerCase()) continue;
-    const play = /--jouer/.test(s.args || '');
+    // « Jouer à GTA 6 » peut viser un ancien dossier du launcher, effacé depuis : il est réparé aussi.
+    const play = /--jouer/.test(s.args || ''), lost = play && [maison.OLD.app, maison.NEW.app].some((n) => n.toLowerCase() === path.basename(t)) && !fs.existsSync(s.target);
+    if (!lost && t !== old.toLowerCase() && t !== now.toLowerCase()) continue;
     if (t === now.toLowerCase() && (play || s.icon === icon)) continue;
-    shell.writeShortcutLink(l, 'update', play ? { ...s, target: now } : { ...s, target: now, icon, iconIndex: 0, description: 'RéRéLab Launcher' });
+    shell.writeShortcutLink(l, 'update', play ? { ...s, target: now, cwd: dir } : { ...s, target: now, icon, iconIndex: 0, description: 'RéRéLab Launcher' });
   }
   const login = app.getLoginItemSettings({ path: old }); if (login.openAtLogin) { app.setLoginItemSettings({ openAtLogin: false, path: old }); app.setLoginItemSettings({ openAtLogin: true, path: now }); }
 }
@@ -1062,9 +952,13 @@ else {
   app.on('second-instance', (_, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); direct(argv); } });
   app.whenReady().then(async () => {
     if (await switchProgram().catch((e) => { console.error('programme gardé :', e); return false; })) return;
-    try { settings = JSON.parse(await fsp.readFile(settingsFile(), 'utf8')); } catch {}
+    // Des réglages illisibles sont gardés à côté : le prochain enregistrement les effacerait.
+    try { settings = JSON.parse((await fsp.readFile(settingsFile(), 'utf8')).replace(/^\uFEFF/, '')) || {}; }
+    catch (e) { if (e.code !== 'ENOENT') { console.error(e); await fsp.copyFile(settingsFile(), `${settingsFile()}.abime-${Date.now()}`).catch(console.error); } }
+    if (settings.engine) settings.engine.launch = settings.engine.launch ? engine.cleanLaunch(settings.engine.launch) : engine.freshLaunch();
     I18N.set(settings.lang);
     await rehome().catch(console.error);
+    await oneEngine().catch(console.error);
     // Musique posée par la mise à jour, à côté des réglages : elle devient la musique de l'onglet GTA 6.
     await fsp.rename(path.join(app.getPath('userData'), 'musique-a-installer.mp3'), musicFile())
       .then(() => save({ sound: { ...sound(), music: 'Musique GTA 6 RéRéLab', start: 0 } })).catch((e) => { if (e.code !== 'ENOENT') console.error(e); });
@@ -1086,7 +980,6 @@ else {
     win.webContents.on('did-finish-load', () => { if (settings.zoom) win.webContents.setZoomFactor(settings.zoom); });
     win.webContents.once('did-finish-load', () => direct(process.argv));
     setTimeout(() => fixShortcuts().catch(console.error), 9000);
-    setTimeout(() => addLogo(), 6000);
     // Le launcher a été rouvert pendant une partie : le suivi des trophées reprend.
     setTimeout(async () => { const g = eng(); if (g?.dir && !gameChild && await gameRunning()) watchGame((await players.read(engineRoot(), g.dataDir)).current, 1); }, 7000);
     setTimeout(() => keepReserve().catch(console.error), 20000);
